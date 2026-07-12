@@ -73,7 +73,6 @@ export function ImageUploader({ label, mode, value, onChange }: Props) {
         ref={inputRef}
         type="file"
         accept="image/*"
-        capture="environment"
         multiple={mode === "multiple"}
         onChange={(e) => handleFiles(e.target.files)}
         className="hidden"

@@ -72,8 +72,16 @@
 
   /* Chip — used for tags, filters, cook selector. */
   .chip {
-    @apply inline-flex items-center gap-1 rounded-full border border-line bg-paper px-3 py-1
-      text-sm text-ink transition hover:border-herb;
+    @apply inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border
+      border-line bg-paper px-3 py-1 text-sm text-ink transition hover:border-herb;
+  }
+
+  /* Horizontal scrollers (the phone tag row) keep swiping but hide the bar. */
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
   }
 
   .chip-active {

@@ -16,11 +16,12 @@ export function randomSuffix(): string {
 }
 
 /** Normalize tags: trim, lowercase, drop empties, de-dupe (order preserved). */
-export function normalizeTags(tags: string[] | undefined): string[] {
+export function normalizeTags(tags: (string | null | undefined)[] | null | undefined): string[] {
   if (!tags) return [];
   const seen = new Set<string>();
   const out: string[] = [];
   for (const raw of tags) {
+    if (typeof raw !== "string") continue;
     const t = raw.trim().toLowerCase();
     if (t && !seen.has(t)) {
       seen.add(t);

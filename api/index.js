@@ -77,6 +77,7 @@ function normalizeTags(tags) {
   const seen = /* @__PURE__ */ new Set();
   const out = [];
   for (const raw of tags) {
+    if (typeof raw !== "string") continue;
     const t = raw.trim().toLowerCase();
     if (t && !seen.has(t)) {
       seen.add(t);
@@ -393,7 +394,8 @@ router.get("/:slug", async (req, res, next) => {
 });
 tagsRouter.get("/", async (_req, res, next) => {
   try {
-    const tags = await Recipe.distinct("tags");
+    const raw = await Recipe.distinct("tags");
+    const tags = raw.filter((t) => typeof t === "string" && t.trim() !== "");
     tags.sort((a, b) => a.localeCompare(b));
     res.json(tags);
   } catch (err) {
@@ -714,10 +716,10 @@ function loadShell() {
 
     <!-- Google Identity Services (used by the editor sign-in flow) -->
     <script src="https://accounts.google.com/gsi/client" async defer></script>
-    <script type="module" crossorigin src="/assets/index-la37en5U.js"></script>
+    <script type="module" crossorigin src="/assets/index-DN0OnNnV.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/react-Dq2joMLN.js">
     <link rel="modulepreload" crossorigin href="/assets/query-DfxYOEtx.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-CC0PIFJD.css">
+    <link rel="stylesheet" crossorigin href="/assets/index-jR2nQ_zR.css">
   </head>
   <body>
     <div id="root"></div>
@@ -812,6 +814,7 @@ ogRouter.get("/recipe/:slug", async (req, res, next) => {
 
 // server/index.ts
 var app = (0, import_express6.default)();
+app.set("trust proxy", 1);
 var CLIENT_ORIGIN = process.env.CLIENT_ORIGIN ?? "http://localhost:5173";
 app.use((0, import_helmet.default)({ contentSecurityPolicy: false }));
 app.use(

@@ -82,7 +82,10 @@ router.get("/:slug", async (req, res, next) => {
 // GET /api/tags — distinct tags for the filter chips.
 tagsRouter.get("/", async (_req, res, next) => {
   try {
-    const tags = (await Recipe.distinct("tags")) as string[];
+    // distinct() yields null for a recipe whose tags field is null, which the
+    // chips would render as a bare "#". Keep only real tag strings.
+    const raw = (await Recipe.distinct("tags")) as unknown[];
+    const tags = raw.filter((t): t is string => typeof t === "string" && t.trim() !== "");
     tags.sort((a, b) => a.localeCompare(b));
     res.json(tags);
   } catch (err) {

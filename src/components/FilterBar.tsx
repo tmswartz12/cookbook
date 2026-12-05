@@ -63,7 +63,9 @@ export function FilterBar({ value, onChange }: Props) {
 
       {/* Tag chips */}
       {tags.length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
+        // Phones: one row that swipes sideways, so the recipes stay on the first
+        // screen. sm and up: chips wrap as before.
+        <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 no-scrollbar sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
           {value.tag && (
             <button type="button" onClick={() => patch({ tag: undefined })} className="chip chip-active">
               #{value.tag} ✕

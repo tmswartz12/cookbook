@@ -11,6 +11,11 @@ import { ogRouter } from "./routes/og";
 
 const app = express();
 
+// Vercel terminates TLS at its edge and forwards plain HTTP with
+// X-Forwarded-Proto: https. Trusting that one hop makes req.protocol "https",
+// so the canonical and og:url links built in routes/og.ts use https.
+app.set("trust proxy", 1);
+
 const CLIENT_ORIGIN = process.env.CLIENT_ORIGIN ?? "http://localhost:5173";
 
 // CSP is disabled: the SPA shell (served statically and, for /recipe/:slug, by

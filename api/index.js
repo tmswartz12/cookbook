@@ -689,6 +689,51 @@ function recipeShareMeta(recipe, opts) {
   };
 }
 
+// shared/recipeSchema.ts
+var SCHEMA_IMAGE_TRANSFORMS = [
+  "f_jpg,q_auto,c_fill,w_1200,h_1200,g_auto",
+  "f_jpg,q_auto,c_fill,w_1200,h_900,g_auto",
+  "f_jpg,q_auto,c_fill,w_1200,h_675,g_auto"
+];
+function isoMinutes(minutes) {
+  return minutes && minutes > 0 ? `PT${Math.round(minutes)}M` : void 0;
+}
+function recipeJsonLd(recipe, opts) {
+  const image = recipe.heroImage ? SCHEMA_IMAGE_TRANSFORMS.map(
+    (t) => cloudinaryUrl(opts.cloudName, recipe.heroImage.publicId, t)
+  ).filter(Boolean) : [];
+  const total = (recipe.prepMinutes ?? 0) + (recipe.cookMinutes ?? 0);
+  const data = {
+    "@context": "https://schema.org",
+    "@type": "Recipe",
+    name: recipe.title,
+    description: recipe.description || void 0,
+    image: image.length > 0 ? image : void 0,
+    url: opts.url,
+    author: { "@type": "Person", name: "Tyler & Sarah" },
+    publisher: { "@type": "Organization", name: opts.siteName },
+    datePublished: recipe.createdAt || recipe.dateCooked,
+    prepTime: isoMinutes(recipe.prepMinutes),
+    cookTime: isoMinutes(recipe.cookMinutes),
+    totalTime: isoMinutes(total),
+    recipeYield: recipe.servings ? String(recipe.servings) : void 0,
+    recipeCuisine: recipe.cuisine || void 0,
+    keywords: recipe.tags.length > 0 ? recipe.tags.join(", ") : void 0,
+    recipeIngredient: recipe.ingredients.length > 0 ? recipe.ingredients : void 0,
+    recipeInstructions: recipe.steps.length > 0 ? recipe.steps.map((text, i) => ({
+      "@type": "HowToStep",
+      position: i + 1,
+      text,
+      url: `${opts.url}#step-${i + 1}`
+    })) : void 0
+  };
+  return data;
+}
+function jsonLdScript(data) {
+  const json = JSON.stringify(data).replace(/</g, "\\u003c");
+  return `<script type="application/ld+json">${json}</script>`;
+}
+
 // server/routes/og.ts
 var ogRouter = (0, import_express5.Router)();
 var shellCache = null;
@@ -716,10 +761,10 @@ function loadShell() {
 
     <!-- Google Identity Services (used by the editor sign-in flow) -->
     <script src="https://accounts.google.com/gsi/client" async defer></script>
-    <script type="module" crossorigin src="/assets/index-DN0OnNnV.js"></script>
+    <script type="module" crossorigin src="/assets/index-DIrCkgiA.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/react-Dq2joMLN.js">
     <link rel="modulepreload" crossorigin href="/assets/query-DfxYOEtx.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-jR2nQ_zR.css">
+    <link rel="stylesheet" crossorigin href="/assets/index-DptxTkIr.css">
   </head>
   <body>
     <div id="root"></div>
@@ -789,7 +834,13 @@ ogRouter.get("/recipe/:slug", async (req, res, next) => {
           siteName: SITE_NAME,
           cloudName: process.env.CLOUDINARY_CLOUD_NAME
         });
-        tags = metaTags(share);
+        const schema = recipeJsonLd(recipe, {
+          url: share.url,
+          siteName: SITE_NAME,
+          cloudName: process.env.CLOUDINARY_CLOUD_NAME
+        });
+        tags = `${metaTags(share)}
+    ${jsonLdScript(schema)}`;
       } else {
         tags = metaTags({
           title: SITE_NAME,

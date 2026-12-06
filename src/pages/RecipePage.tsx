@@ -8,6 +8,9 @@ import { RecipeImage } from "../components/RecipeImage";
 import { StarRating } from "../components/StarRating";
 import { ShareButton } from "../components/ShareButton";
 import { Lightbox } from "../components/Lightbox";
+import { IngredientList } from "../components/IngredientList";
+import { StepList } from "../components/StepList";
+import { useWakeLock } from "../hooks/useWakeLock";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { DETAIL_HERO, GALLERY_THUMB } from "../api/cloudinary";
 
@@ -17,7 +20,8 @@ export function RecipePage() {
   const { isEditor } = useAuth();
   const { data: recipe, isLoading, isError } = useRecipe(slug);
   const del = useDeleteRecipe();
-  const [checked, setChecked] = useState<Set<number>>(new Set());
+  const [cooking, setCooking] = useState(false);
+  const { supported: wakeLockSupported } = useWakeLock(cooking);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
   // Per-recipe browser-tab title (resets to the site title on unmount).
@@ -34,14 +38,6 @@ export function RecipePage() {
         </Link>
       </div>
     );
-  }
-
-  function toggle(i: number) {
-    setChecked((prev) => {
-      const next = new Set(prev);
-      next.has(i) ? next.delete(i) : next.add(i);
-      return next;
-    });
   }
 
   async function handleDelete() {
@@ -116,6 +112,14 @@ export function RecipePage() {
 
         <div className="mt-4 flex flex-wrap gap-2">
           <ShareButton title={share.title} text={share.description} url={share.url} />
+          <button
+            type="button"
+            onClick={() => setCooking((c) => !c)}
+            aria-pressed={cooking}
+            className={cooking ? "btn-primary" : "btn-secondary"}
+          >
+            {cooking ? "Done cooking" : "Start cooking"}
+          </button>
           {isEditor && (
             <>
               <Link to={`/recipe/${recipe.slug}/edit`} className="btn-secondary">
@@ -132,6 +136,13 @@ export function RecipePage() {
             </>
           )}
         </div>
+        {cooking && (
+          <p className="mt-2 text-sm text-muted">
+            {wakeLockSupported
+              ? "Cooking mode is on: your screen stays awake. Tap a step when it's done."
+              : "Cooking mode is on. Tap a step when it's done. (This browser may still dim the screen.)"}
+          </p>
+        )}
       </header>
 
       {/* Hero */}
@@ -175,40 +186,8 @@ export function RecipePage() {
 
       {/* Body */}
       <div className="mt-8 grid gap-8 md:grid-cols-[1fr_1.4fr]">
-        {/* Ingredients */}
-        <section>
-          <h2 className="font-display text-2xl font-semibold">Ingredients</h2>
-          <ul className="mt-3 space-y-2">
-            {recipe.ingredients.map((ing, i) => (
-              <li key={i}>
-                <label className="flex cursor-pointer items-start gap-2 text-ink">
-                  <input
-                    type="checkbox"
-                    checked={checked.has(i)}
-                    onChange={() => toggle(i)}
-                    className="mt-1 h-4 w-4 accent-herb"
-                  />
-                  <span className={checked.has(i) ? "text-muted line-through" : ""}>{ing}</span>
-                </label>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        {/* Steps */}
-        <section>
-          <h2 className="font-display text-2xl font-semibold">Steps</h2>
-          <ol className="mt-3 space-y-4">
-            {recipe.steps.map((step, i) => (
-              <li key={i} className="flex gap-3">
-                <span className="grid h-7 w-7 flex-none place-items-center rounded-full bg-herb font-body text-sm font-semibold text-paper">
-                  {i + 1}
-                </span>
-                <span className="pt-0.5">{step}</span>
-              </li>
-            ))}
-          </ol>
-        </section>
+        <IngredientList ingredients={recipe.ingredients} servings={recipe.servings} />
+        <StepList steps={recipe.steps} cooking={cooking} />
       </div>
 
       {/* Cooked for — who we made this for */}

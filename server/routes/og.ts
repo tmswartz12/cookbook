@@ -5,6 +5,7 @@ import { Recipe } from "../models/Recipe";
 import { connectDB } from "../lib/db";
 import { serializeRecipe } from "../lib/serialize";
 import { SITE_NAME, recipeShareMeta } from "@shared/share";
+import { jsonLdScript, recipeJsonLd } from "@shared/recipeSchema";
 
 export const ogRouter = Router();
 
@@ -109,7 +110,12 @@ ogRouter.get("/recipe/:slug", async (req, res, next) => {
           siteName: SITE_NAME,
           cloudName: process.env.CLOUDINARY_CLOUD_NAME,
         });
-        tags = metaTags(share);
+        const schema = recipeJsonLd(recipe, {
+          url: share.url,
+          siteName: SITE_NAME,
+          cloudName: process.env.CLOUDINARY_CLOUD_NAME,
+        });
+        tags = `${metaTags(share)}\n    ${jsonLdScript(schema)}`;
       } else {
         // Unknown slug — generic tags; the SPA will render its 404.
         tags = metaTags({

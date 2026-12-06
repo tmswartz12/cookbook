@@ -1,0 +1,69 @@
+import type { Recipe } from "./types";
+import { cloudinaryUrl } from "./share";
+
+/** Square, 4:3 and 16:9 crops of the hero photo: Google picks the shape it
+ *  needs for each results layout, and asks for all three. */
+const SCHEMA_IMAGE_TRANSFORMS = [
+  "f_jpg,q_auto,c_fill,w_1200,h_1200,g_auto",
+  "f_jpg,q_auto,c_fill,w_1200,h_900,g_auto",
+  "f_jpg,q_auto,c_fill,w_1200,h_675,g_auto",
+];
+
+function isoMinutes(minutes: number | undefined): string | undefined {
+  return minutes && minutes > 0 ? `PT${Math.round(minutes)}M` : undefined;
+}
+
+/**
+ * Schema.org Recipe JSON-LD, so search engines can show the recipe as a rich
+ * result (photo, time, ingredients). Our own star rating is left out on
+ * purpose: Google treats a site rating its own content as a self-serving
+ * review, and that can cost the page its rich result.
+ */
+export function recipeJsonLd(
+  recipe: Recipe,
+  opts: { url: string; siteName: string; cloudName?: string },
+): Record<string, unknown> {
+  const image = recipe.heroImage
+    ? SCHEMA_IMAGE_TRANSFORMS.map((t) =>
+        cloudinaryUrl(opts.cloudName, recipe.heroImage!.publicId, t),
+      ).filter(Boolean)
+    : [];
+  const total = (recipe.prepMinutes ?? 0) + (recipe.cookMinutes ?? 0);
+
+  const data: Record<string, unknown> = {
+    "@context": "https://schema.org",
+    "@type": "Recipe",
+    name: recipe.title,
+    description: recipe.description || undefined,
+    image: image.length > 0 ? image : undefined,
+    url: opts.url,
+    author: { "@type": "Person", name: "Tyler & Sarah" },
+    publisher: { "@type": "Organization", name: opts.siteName },
+    datePublished: recipe.createdAt || recipe.dateCooked,
+    prepTime: isoMinutes(recipe.prepMinutes),
+    cookTime: isoMinutes(recipe.cookMinutes),
+    totalTime: isoMinutes(total),
+    recipeYield: recipe.servings ? String(recipe.servings) : undefined,
+    recipeCuisine: recipe.cuisine || undefined,
+    keywords: recipe.tags.length > 0 ? recipe.tags.join(", ") : undefined,
+    recipeIngredient: recipe.ingredients.length > 0 ? recipe.ingredients : undefined,
+    recipeInstructions:
+      recipe.steps.length > 0
+        ? recipe.steps.map((text, i) => ({
+            "@type": "HowToStep",
+            position: i + 1,
+            text,
+            url: `${opts.url}#step-${i + 1}`,
+          }))
+        : undefined,
+  };
+  // JSON.stringify drops undefined values, so empty fields simply don't appear.
+  return data;
+}
+
+/** Serialize JSON-LD for an inline <script>: "<" is escaped so a recipe
+ *  containing "</script>" can't close the tag early. */
+export function jsonLdScript(data: Record<string, unknown>): string {
+  const json = JSON.stringify(data).replace(/</g, "\\u003c");
+  return `<script type="application/ld+json">${json}</script>`;
+}

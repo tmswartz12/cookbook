@@ -795,6 +795,28 @@ var import_express5 = require("express");
 var import_node_fs = require("node:fs");
 var import_node_path = require("node:path");
 
+// shared/sections.ts
+var MAX_TITLE = 60;
+function sectionTitle(line) {
+  const text = line.trim();
+  if (!text.endsWith(":") || text.length > MAX_TITLE) return null;
+  const name = text.slice(0, -1).trim();
+  return name || null;
+}
+function stepItems(steps) {
+  const out = [];
+  let section;
+  for (const line of steps) {
+    const title = sectionTitle(line);
+    if (title) section = title;
+    else out.push({ text: line, number: out.length + 1, section });
+  }
+  return out;
+}
+function withoutTitles(lines) {
+  return lines.filter((line) => sectionTitle(line) === null);
+}
+
 // shared/recipeSchema.ts
 var SCHEMA_IMAGE_TRANSFORMS = [
   "f_jpg,q_auto,c_fill,w_1200,h_1200,g_auto",
@@ -823,6 +845,8 @@ function recipeJsonLd(recipe, opts) {
     (t) => cloudinaryUrl(opts.cloudName, recipe.heroImage.publicId, t)
   ).filter(Boolean) : [];
   const total = (recipe.prepMinutes ?? 0) + (recipe.cookMinutes ?? 0);
+  const ingredients = withoutTitles(recipe.ingredients);
+  const steps = stepItems(recipe.steps);
   const data = {
     "@context": "https://schema.org",
     "@type": "Recipe",
@@ -840,12 +864,13 @@ function recipeJsonLd(recipe, opts) {
     nutrition: nutritionLd(recipe.nutrition),
     recipeCuisine: recipe.cuisine || void 0,
     keywords: recipe.tags.length > 0 ? recipe.tags.join(", ") : void 0,
-    recipeIngredient: recipe.ingredients.length > 0 ? recipe.ingredients : void 0,
-    recipeInstructions: recipe.steps.length > 0 ? recipe.steps.map((text, i) => ({
+    // Section titles ("Sauce:") are headings, not ingredients or steps.
+    recipeIngredient: ingredients.length > 0 ? ingredients : void 0,
+    recipeInstructions: steps.length > 0 ? steps.map(({ text, number }) => ({
       "@type": "HowToStep",
-      position: i + 1,
+      position: number,
       text,
-      url: `${opts.url}#step-${i + 1}`
+      url: `${opts.url}#step-${number}`
     })) : void 0
   };
   return data;
@@ -898,10 +923,10 @@ function loadShell() {
 
     <!-- Google Identity Services (used by the editor sign-in flow) -->
     <script src="https://accounts.google.com/gsi/client" async defer></script>
-    <script type="module" crossorigin src="/assets/index-7m0V4rxS.js"></script>
-    <link rel="modulepreload" crossorigin href="/assets/react-gogi1XNp.js">
-    <link rel="modulepreload" crossorigin href="/assets/query-e2KAi7fQ.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-C3ja9xpK.css">
+    <script type="module" crossorigin src="/assets/index-NXCzAKs1.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/react-jbB1VXXT.js">
+    <link rel="modulepreload" crossorigin href="/assets/query-BsKOxXyf.js">
+    <link rel="stylesheet" crossorigin href="/assets/index-DXvtXIa9.css">
   </head>
   <body>
     <div id="root"></div>
@@ -1033,8 +1058,12 @@ var recipeFields = {
   title: import_zod2.z.string().describe("Recipe name, as the cooks would title it."),
   description: import_zod2.z.string().max(280).optional().describe("One-line teaser shown under the title."),
   dateCooked: import_zod2.z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe("YYYY-MM-DD the dish was cooked. Defaults to today."),
-  ingredients: import_zod2.z.array(import_zod2.z.string()).optional().describe('One ingredient per item, amount first, e.g. "2 cups chicken broth".'),
-  steps: import_zod2.z.array(import_zod2.z.string()).optional().describe("One step per item, in order, no numbering."),
+  ingredients: import_zod2.z.array(import_zod2.z.string()).optional().describe(
+    'One ingredient per item, amount first, e.g. "2 cups chicken broth". To group them, put a section title as its own item ending in a colon, e.g. "Sauce:".'
+  ),
+  steps: import_zod2.z.array(import_zod2.z.string()).optional().describe(
+    'One step per item, in order, no numbering. To group them, put a section title as its own item ending in a colon, e.g. "Tzatziki:".'
+  ),
   tags: import_zod2.z.array(import_zod2.z.string()).max(20).optional().describe("Lowercase tags. Reuse existing ones from list_tags (e.g. 'pita', not 'pitas')."),
   cuisine: import_zod2.z.string().max(60).optional(),
   prepMinutes: import_zod2.z.number().int().min(0).optional(),

@@ -1,5 +1,6 @@
 import type { Recipe } from "./types";
 import { cloudinaryUrl } from "./share";
+import { stepItems, withoutTitles } from "./sections";
 
 /** Square, 4:3 and 16:9 crops of the hero photo: Google picks the shape it
  *  needs for each results layout, and asks for all three. */
@@ -45,6 +46,8 @@ export function recipeJsonLd(
       ).filter(Boolean)
     : [];
   const total = (recipe.prepMinutes ?? 0) + (recipe.cookMinutes ?? 0);
+  const ingredients = withoutTitles(recipe.ingredients);
+  const steps = stepItems(recipe.steps);
 
   const data: Record<string, unknown> = {
     "@context": "https://schema.org",
@@ -63,14 +66,15 @@ export function recipeJsonLd(
     nutrition: nutritionLd(recipe.nutrition),
     recipeCuisine: recipe.cuisine || undefined,
     keywords: recipe.tags.length > 0 ? recipe.tags.join(", ") : undefined,
-    recipeIngredient: recipe.ingredients.length > 0 ? recipe.ingredients : undefined,
+    // Section titles ("Sauce:") are headings, not ingredients or steps.
+    recipeIngredient: ingredients.length > 0 ? ingredients : undefined,
     recipeInstructions:
-      recipe.steps.length > 0
-        ? recipe.steps.map((text, i) => ({
+      steps.length > 0
+        ? steps.map(({ text, number }) => ({
             "@type": "HowToStep",
-            position: i + 1,
+            position: number,
             text,
-            url: `${opts.url}#step-${i + 1}`,
+            url: `${opts.url}#step-${number}`,
           }))
         : undefined,
   };

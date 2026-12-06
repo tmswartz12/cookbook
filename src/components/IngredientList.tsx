@@ -1,3 +1,4 @@
+import { sectionTitle, withoutTitles } from "@shared/sections";
 import { formatAmount, scaleIngredient } from "../lib/scaleIngredient";
 import type { IngredientChecklist } from "../hooks/useIngredientChecklist";
 import { Icon } from "./Icon";
@@ -30,12 +31,14 @@ interface ItemsProps {
   large?: boolean;
 }
 
-/** Tap-to-check ingredient rows, amounts scaled to the chosen batch. */
+/** Tap-to-check ingredient rows, amounts scaled to the chosen batch. "Sauce:" lines are headings. */
 export function IngredientItems({ ingredients, checklist, large = false }: ItemsProps) {
   const { scale, checked, toggle } = checklist;
   return (
     <ul className="divide-y-2 divide-dashed divide-line">
       {ingredients.map((ing, i) => {
+        const title = sectionTitle(ing);
+        if (title) return <SectionHeading key={i} title={title} large={large} />;
         const on = checked.has(i);
         return (
           <li key={i}>
@@ -63,6 +66,19 @@ export function IngredientItems({ ingredients, checklist, large = false }: Items
   );
 }
 
+/** A section title inside a list ("Sauce"), shown as a small heading. */
+export function SectionHeading({ title, large = false }: { title: string; large?: boolean }) {
+  return (
+    <li className="pb-1 pt-4 first:pt-1">
+      <h3
+        className={`font-display uppercase leading-none tracking-wide text-tomato ${large ? "text-2xl" : "text-xl"}`}
+      >
+        {title}
+      </h3>
+    </li>
+  );
+}
+
 interface Props {
   ingredients: string[];
   servings?: number;
@@ -72,6 +88,7 @@ interface Props {
 /** The recipe page's ingredient column. */
 export function IngredientList({ ingredients, servings, checklist }: Props) {
   const done = checklist.checked.size;
+  const total = withoutTitles(ingredients).length;
   return (
     // Desktop: stays beside the steps while you scroll; a long list scrolls inside itself.
     <section className="sticker self-start p-5 md:sticky md:top-28 md:max-h-[calc(100vh-8rem)] md:overflow-y-auto">
@@ -80,7 +97,7 @@ export function IngredientList({ ingredients, servings, checklist }: Props) {
         <span className="text-sm font-bold text-muted">
           {servings ? `Serves ${formatAmount(servings * checklist.scale)}` : null}
           {servings && done > 0 ? " · " : null}
-          {done > 0 ? `${done}/${ingredients.length} ready` : null}
+          {done > 0 ? `${done}/${total} ready` : null}
         </span>
       </div>
       <div className="mt-3">

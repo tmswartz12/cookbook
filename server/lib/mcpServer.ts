@@ -51,8 +51,15 @@ const recipeFields = {
   ingredients: z
     .array(z.string())
     .optional()
-    .describe('One ingredient per item, amount first, e.g. "2 cups chicken broth".'),
-  steps: z.array(z.string()).optional().describe("One step per item, in order, no numbering."),
+    .describe(
+      'One ingredient per item, amount first, e.g. "2 cups chicken broth". To group them, put a section title as its own item ending in a colon, e.g. "Sauce:".',
+    ),
+  steps: z
+    .array(z.string())
+    .optional()
+    .describe(
+      'One step per item, in order, no numbering. To group them, put a section title as its own item ending in a colon, e.g. "Tzatziki:".',
+    ),
   tags: z
     .array(z.string())
     .max(20)

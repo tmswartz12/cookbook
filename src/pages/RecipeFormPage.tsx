@@ -248,16 +248,16 @@ export function RecipeFormPage({ mode }: Props) {
         />
       </Field>
 
-      <Field label="Ingredients (one per line)" error={fieldErrors.ingredients}>
+      <Field label='Ingredients (one per line; a line ending in ":" starts a section)' error={fieldErrors.ingredients}>
         <textarea
           className="field min-h-32"
           value={form.ingredients}
           onChange={(e) => set("ingredients", e.target.value)}
-          placeholder={"200g spaghetti\n6 cloves garlic\n…"}
+          placeholder={"200g spaghetti\n6 cloves garlic\nSauce:\n…"}
         />
       </Field>
 
-      <Field label="Steps (one per line)" error={fieldErrors.steps}>
+      <Field label='Steps (one per line; a line ending in ":" starts a section)' error={fieldErrors.steps}>
         <textarea
           className="field min-h-32"
           value={form.steps}

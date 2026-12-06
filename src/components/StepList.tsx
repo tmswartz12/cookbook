@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { sectionTitle } from "@shared/sections";
 import { Icon } from "./Icon";
 
 interface Props {
@@ -7,10 +8,12 @@ interface Props {
   cooking: boolean;
 }
 
-/** Numbered steps; tap one to mark it done. */
+/** Numbered steps; tap one to mark it done. "Sauce:" lines are section headings. */
 export function StepList({ steps, cooking }: Props) {
   const [done, setDone] = useState<Set<number>>(new Set());
-  const current = cooking ? steps.findIndex((_, i) => !done.has(i)) : -1;
+  const titles = steps.map(sectionTitle);
+  const current = cooking ? steps.findIndex((_, i) => !titles[i] && !done.has(i)) : -1;
+  let number = 0;
 
   function toggle(i: number) {
     setDone((prev) => {
@@ -38,10 +41,21 @@ export function StepList({ steps, cooking }: Props) {
       <p className="mt-1 text-sm text-muted">Tap a step when it's done.</p>
       <ol className="mt-4 space-y-3">
         {steps.map((step, i) => {
+          const title = titles[i];
+          if (title) {
+            return (
+              <li key={i} className="pt-3 first:pt-0">
+                <h3 className="font-display text-2xl uppercase leading-none tracking-wide text-tomato">
+                  {title}
+                </h3>
+              </li>
+            );
+          }
+          number += 1;
           const isDone = done.has(i);
           const isCurrent = i === current;
           return (
-            <li key={i} id={`step-${i + 1}`}>
+            <li key={i} id={`step-${number}`}>
               <button
                 type="button"
                 onClick={() => toggle(i)}
@@ -63,7 +77,7 @@ export function StepList({ steps, cooking }: Props) {
                     isDone ? "border-ink/30 bg-line text-muted" : "border-ink bg-tomato text-paper",
                   ].join(" ")}
                 >
-                  {isDone ? <Icon name="check" className="h-5 w-5" /> : i + 1}
+                  {isDone ? <Icon name="check" className="h-5 w-5" /> : number}
                 </span>
                 <span className={isDone ? "pt-2 text-muted line-through decoration-2" : "pt-2 leading-relaxed"}>
                   {step}

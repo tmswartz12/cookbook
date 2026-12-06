@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import type { CloudImage } from "@shared/types";
+import { withoutTitles } from "@shared/sections";
 import { SITE_NAME, recipeShareMeta } from "@shared/share";
 import { errorMessage, useDeleteRecipe, useRecipe } from "../api/client";
 import { useAuth } from "../components/AuthProvider";
@@ -299,7 +300,7 @@ export function RecipePage() {
           onClose={() => {
             setCooking(false);
             // Finished: the next "Start cooking" begins again at the ingredients.
-            if (slide > recipe.steps.length) setSlide(0);
+            if (slide > withoutTitles(recipe.steps).length) setSlide(0);
           }}
           wakeLockSupported={wakeLockSupported}
         />

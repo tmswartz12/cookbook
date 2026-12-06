@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { stepItems, type StepItem } from "@shared/sections";
 import { formatAmount } from "../lib/scaleIngredient";
 import type { IngredientChecklist } from "../hooks/useIngredientChecklist";
 import { useSwipe } from "../hooks/useSwipe";
@@ -12,7 +13,7 @@ interface Props {
   steps: string[];
   servings?: number;
   checklist: IngredientChecklist;
-  /** 0 = ingredients, 1..steps.length = that step, steps.length + 1 = done. */
+  /** 0 = ingredients, 1..N = that step (section titles don't count), N + 1 = done. */
   index: number;
   onIndexChange: (index: number) => void;
   onClose: () => void;
@@ -25,7 +26,9 @@ interface Props {
  */
 export function CookingSlides(props: Props) {
   const { title, ingredients, steps, servings, checklist, index, onIndexChange } = props;
-  const last = steps.length + 1;
+  // Section titles ("Sauce:") aren't slides; each step shows its section instead.
+  const items = useMemo(() => stepItems(steps), [steps]);
+  const last = items.length + 1;
   const close = useCloseOnBack(props.onClose);
   const [sheetOpen, setSheetOpen] = useState(false);
 
@@ -94,7 +97,7 @@ export function CookingSlides(props: Props) {
           <IngredientsSlide {...{ ingredients, servings, checklist }} wakeLock={props.wakeLockSupported} />
         )}
         {index > 0 && index < last && (
-          <StepSlide number={index} total={steps.length} text={steps[index - 1]} />
+          <StepSlide item={items[index - 1]} total={items.length} />
         )}
         {index === last && (
           <DoneSlide onRestart={() => onIndexChange(1)} onClose={close} />
@@ -112,7 +115,7 @@ export function CookingSlides(props: Props) {
             <Icon name="arrowLeft" className="h-5 w-5" /> Back
           </button>
           <button type="button" onClick={() => go(1)} className="btn-primary min-h-[56px] flex-[2] text-lg">
-            {index === 0 ? "Start step 1" : index === steps.length ? "Finish" : "Next step"}
+            {index === 0 ? "Start step 1" : index === items.length ? "Finish" : "Next step"}
             <Icon name="arrowRight" className="h-5 w-5" />
           </button>
         </footer>
@@ -154,9 +157,15 @@ function IngredientsSlide(props: {
   );
 }
 
-function StepSlide({ number, total, text }: { number: number; total: number; text: string }) {
+function StepSlide({ item, total }: { item: StepItem; total: number }) {
+  const { number, text, section } = item;
   return (
     <>
+      {section && (
+        <p className="mb-4 font-display text-2xl uppercase leading-none tracking-wide text-tomato">
+          {section}
+        </p>
+      )}
       <div className="flex items-end gap-3">
         <span className="grid h-20 w-20 flex-none place-items-center rounded-full border-[3px] border-ink bg-tomato font-display text-5xl leading-none text-paper shadow-sticker">
           {number}

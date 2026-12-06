@@ -1,3 +1,4 @@
+import { Icon } from "../components/Icon";
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import type { CloudImage, RecipeInput } from "@shared/types";
@@ -178,12 +179,12 @@ export function RecipeFormPage({ mode }: Props) {
   const heading = mode === "create" ? "Add a recipe" : "Edit recipe";
 
   if (mode === "edit" && isLoading) {
-    return <p className="font-hand text-2xl text-muted">loading the recipe…</p>;
+    return <p className="py-10 text-center font-bold text-muted">Loading the recipe…</p>;
   }
 
   return (
     <form onSubmit={handleSubmit} className="mx-auto max-w-2xl space-y-6">
-      <h1 className="font-display text-3xl font-semibold sm:text-4xl">{heading}</h1>
+      <h1 className="font-display text-5xl uppercase leading-none sm:text-6xl">{heading}</h1>
 
       <Field label="Title" error={fieldErrors.title}>
         <input
@@ -253,7 +254,7 @@ export function RecipeFormPage({ mode }: Props) {
                 onClick={() => setTags(tags.filter((x) => x !== t))}
                 className="chip chip-active"
               >
-                #{t} ✕
+                {t} <Icon name="close" className="h-3.5 w-3.5" />
               </button>
             ))}
           </div>
@@ -318,10 +319,10 @@ export function RecipeFormPage({ mode }: Props) {
             type="checkbox"
             checked={form.makeAgain}
             onChange={(e) => set("makeAgain", e.target.checked)}
-            className="h-4 w-4 accent-berry"
+            className="h-5 w-5 accent-tomato"
           />
-          <span className="font-body text-sm font-semibold">
-            <span className="text-berry">♥</span> We'd make this again
+          <span className="inline-flex items-center gap-1.5 font-body text-sm font-extrabold">
+            <Icon name="heart" filled className="h-4 w-4 text-tomato" /> We'd make this again
           </span>
         </label>
       </div>
@@ -356,7 +357,7 @@ export function RecipeFormPage({ mode }: Props) {
           </div>
         </div>
         {fieldErrors["recommendedBy.name"] && (
-          <p className="mt-1 text-sm text-berry">{fieldErrors["recommendedBy.name"]}</p>
+          <p className="mt-1 text-sm text-tomato">{fieldErrors["recommendedBy.name"]}</p>
         )}
       </div>
 
@@ -372,7 +373,7 @@ export function RecipeFormPage({ mode }: Props) {
                 onClick={() => setCookedFor(cookedFor.filter((x) => x !== n))}
                 className="chip chip-active"
               >
-                {n} ✕
+                {n} <Icon name="close" className="h-3.5 w-3.5" />
               </button>
             ))}
           </div>
@@ -402,7 +403,7 @@ export function RecipeFormPage({ mode }: Props) {
       </Field>
 
       {submitError && (
-        <p className="rounded-lg border border-berry/40 bg-berry/10 px-3 py-2 text-sm text-berry">
+        <p className="rounded-xl border-2 border-tomato bg-tomato/10 px-3 py-2 text-sm font-semibold text-tomato">
           {submitError}
         </p>
       )}
@@ -435,7 +436,7 @@ function Field({
         <span className="label">{label}</span>
         {children}
       </label>
-      {error && <p className="mt-1 text-sm text-berry">{error}</p>}
+      {error && <p className="mt-1 text-sm text-tomato">{error}</p>}
     </div>
   );
 }

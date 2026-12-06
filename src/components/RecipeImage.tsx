@@ -33,10 +33,12 @@ export function RecipeImage({ image, transform, alt, className }: Props) {
 function NoPhoto({ className }: { className?: string }) {
   return (
     <div
-      className={`flex h-full w-full items-center justify-center bg-line/40 ${className ?? ""}`}
+      className={`checker flex h-full w-full items-center justify-center opacity-90 ${className ?? ""}`}
       aria-hidden
     >
-      <span className="font-hand text-2xl text-muted">no photo yet</span>
+      <span className="rounded-full border-2 border-ink bg-paper px-3 py-1 text-sm font-extrabold text-ink">
+        No photo yet
+      </span>
     </div>
   );
 }

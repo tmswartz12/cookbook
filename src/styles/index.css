@@ -12,18 +12,18 @@
   }
 
   body {
-    @apply bg-butter text-ink font-body antialiased;
+    @apply bg-bun text-ink font-body antialiased;
   }
 
   h1,
   h2,
   h3 {
-    @apply font-display text-herb;
+    @apply font-display text-ink;
   }
 
   /* Visible keyboard focus everywhere; mouse users don't see it. */
   :focus-visible {
-    @apply outline-none ring-2 ring-saffron ring-offset-2 ring-offset-butter;
+    @apply outline-none ring-2 ring-mustard ring-offset-2 ring-offset-bun;
     border-radius: 4px;
   }
 
@@ -82,29 +82,45 @@
 }
 
 @layer components {
-  /* Primary action button — deep blue. */
+  /* Buttons are stickers: ink outline + hard shadow that "presses" on tap. */
+  .btn {
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border-2 border-ink
+      px-5 py-2 font-body font-extrabold shadow-sticker transition-[transform,box-shadow,background-color]
+      duration-100 hover:-translate-x-px hover:-translate-y-px hover:shadow-[5px_5px_0_0_#141414]
+      active:translate-x-[3px] active:translate-y-[3px] active:shadow-none
+      disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-x-0 disabled:hover:translate-y-0;
+  }
+
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-full bg-herb px-5 py-2.5
-      font-body font-semibold text-paper shadow-card transition
-      hover:bg-herbsoft active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60;
+    @apply btn bg-tomato text-paper;
   }
 
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-full border border-line
-      bg-paper px-5 py-2.5 font-body font-semibold text-herb transition
-      hover:border-herb active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60;
+    @apply btn bg-paper text-ink;
+  }
+
+  .btn-mustard {
+    @apply btn bg-mustard text-ink;
   }
 
   .btn-danger {
-    @apply inline-flex items-center justify-center gap-2 rounded-full bg-berry px-5 py-2.5
-      font-body font-semibold text-paper shadow-card transition
-      hover:opacity-90 active:translate-y-px;
+    @apply btn bg-paper text-tomato;
   }
 
-  /* Chip — used for tags, filters, cook selector. */
+  /* Round icon-only button (close, arrows). */
+  .icon-btn {
+    @apply grid h-11 w-11 flex-none place-items-center rounded-full border-2 border-ink bg-paper text-ink
+      shadow-sticker-sm transition-transform active:translate-x-[2px] active:translate-y-[2px] active:shadow-none;
+  }
+
+  /* Chip — tags, filters, scale. Fat outlined stickers. */
   .chip {
-    @apply inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border
-      border-line bg-paper px-3 py-1 text-sm text-ink transition hover:border-herb;
+    @apply inline-flex min-h-[36px] shrink-0 items-center gap-1 whitespace-nowrap rounded-full border-2
+      border-ink bg-paper px-3.5 py-1 text-sm font-bold text-ink transition hover:bg-mustard/40;
+  }
+
+  .chip-active {
+    @apply bg-ink text-mustard hover:bg-ink;
   }
 
   /* Horizontal scrollers (the phone tag row) keep swiping but hide the bar. */
@@ -115,17 +131,28 @@
     display: none;
   }
 
-  .chip-active {
-    @apply border-herb bg-herb text-paper hover:border-herb;
+  /* A white card with an ink outline and a hard shadow. */
+  .sticker {
+    @apply rounded-card border-2 border-ink bg-paper shadow-sticker;
   }
 
-  /* A field-like input. */
+  /* Small all-caps sign lettering above titles. */
+  .kicker {
+    @apply font-body text-xs font-extrabold uppercase tracking-[0.12em] text-tile;
+  }
+
+  /* Diner-floor checker trim. */
+  .checker {
+    background: conic-gradient(#1f5fbf 25%, #fff 0 50%, #1f5fbf 0 75%, #fff 0) 0 0 / 14px 14px;
+  }
+
+  /* A field-like input. 16px text so iOS never zooms on focus. */
   .field {
-    @apply w-full rounded-xl border border-line bg-paper px-3.5 py-2.5 text-ink
-      placeholder:text-muted focus:border-herb;
+    @apply w-full rounded-xl border-2 border-ink bg-paper px-3.5 py-2.5 text-base text-ink
+      placeholder:text-muted focus:shadow-sticker-sm focus:outline-none;
   }
 
   .label {
-    @apply mb-1.5 block font-body text-sm font-semibold text-ink;
+    @apply mb-1.5 block font-body text-sm font-extrabold text-ink;
   }
 }

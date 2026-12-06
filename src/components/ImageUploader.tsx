@@ -1,3 +1,4 @@
+import { Icon } from "./Icon";
 import { useRef, useState } from "react";
 import type { CloudImage } from "@shared/types";
 import { uploadImage } from "../api/upload";
@@ -54,15 +55,15 @@ export function ImageUploader({ label, mode, value, onChange }: Props) {
               <img
                 src={preview(img)}
                 alt=""
-                className="h-24 w-24 rounded-lg border border-line object-cover"
+                className="h-24 w-24 rounded-xl border-2 border-ink object-cover"
               />
               <button
                 type="button"
                 onClick={() => removeAt(i)}
-                className="absolute -right-2 -top-2 grid h-6 w-6 place-items-center rounded-full bg-berry text-paper shadow-card"
+                className="absolute -right-2 -top-2 grid h-7 w-7 place-items-center rounded-full border-2 border-ink bg-tomato text-paper"
                 aria-label="Remove image"
               >
-                ✕
+                <Icon name="close" className="h-3.5 w-3.5" />
               </button>
             </div>
           ))}
@@ -82,7 +83,7 @@ export function ImageUploader({ label, mode, value, onChange }: Props) {
         {busy ? "Uploading…" : mode === "single" ? "Choose a photo" : "Add photos"}
       </label>
 
-      {error && <p className="mt-2 text-sm text-berry">{error}</p>}
+      {error && <p className="mt-2 text-sm text-tomato">{error}</p>}
     </div>
   );
 }

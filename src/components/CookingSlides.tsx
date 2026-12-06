@@ -3,6 +3,8 @@ import { formatAmount } from "../lib/scaleIngredient";
 import type { IngredientChecklist } from "../hooks/useIngredientChecklist";
 import { useSwipe } from "../hooks/useSwipe";
 import { IngredientItems, ScaleChips } from "./IngredientList";
+import { Icon } from "./Icon";
+import { BennyMark } from "./Logo";
 
 interface Props {
   title: string;
@@ -46,7 +48,7 @@ export function CookingSlides(props: Props) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex flex-col bg-butter"
+      className="fixed inset-0 z-50 flex flex-col bg-bun"
       role="dialog"
       aria-modal="true"
       aria-label={`Cooking ${title}`}
@@ -54,25 +56,28 @@ export function CookingSlides(props: Props) {
       <header className="px-4 pt-[max(0.75rem,env(safe-area-inset-top))]">
         <div className="flex gap-1" aria-hidden>
           {Array.from({ length: last + 1 }, (_, i) => (
-            <span key={i} className={`h-1 flex-1 rounded-full ${i <= index ? "bg-herb" : "bg-line"}`} />
+            <span
+              key={i}
+              className={`h-2 flex-1 rounded-full border-2 border-ink ${i <= index ? "bg-tomato" : "bg-paper"}`}
+            />
           ))}
         </div>
         <div className="mt-3 flex items-center gap-3">
-          <p className="min-w-0 flex-1 truncate font-display text-lg font-semibold text-herb">
+          <p className="min-w-0 flex-1 truncate font-display text-xl uppercase leading-none text-ink">
             {title}
           </p>
           {index > 0 && index < last && (
             <button type="button" onClick={() => setSheetOpen(true)} className="chip">
-              Ingredients
+              <Icon name="list" className="h-4 w-4" /> Ingredients
             </button>
           )}
           <button
             type="button"
             onClick={close}
-            className="grid h-10 w-10 flex-none place-items-center rounded-full bg-paper text-herb shadow-card"
+            className="icon-btn"
             aria-label="Close cooking mode"
           >
-            ✕
+            <Icon name="close" className="h-5 w-5" />
           </button>
         </div>
       </header>
@@ -97,17 +102,18 @@ export function CookingSlides(props: Props) {
       </main>
 
       {index < last && (
-        <footer className="flex gap-3 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
+        <footer className="flex gap-3 border-t-2 border-ink bg-paper px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
           <button
             type="button"
             onClick={() => go(-1)}
             disabled={index === 0}
-            className="btn-secondary flex-1 py-3 disabled:opacity-40"
+            className="btn-secondary min-h-[56px] flex-1 disabled:opacity-40"
           >
-            Back
+            <Icon name="arrowLeft" className="h-5 w-5" /> Back
           </button>
-          <button type="button" onClick={() => go(1)} className="btn-primary flex-[2] py-3 text-lg">
+          <button type="button" onClick={() => go(1)} className="btn-primary min-h-[56px] flex-[2] text-lg">
             {index === 0 ? "Start step 1" : index === steps.length ? "Finish" : "Next step"}
+            <Icon name="arrowRight" className="h-5 w-5" />
           </button>
         </footer>
       )}
@@ -128,8 +134,8 @@ function IngredientsSlide(props: {
   const { ingredients, servings, checklist } = props;
   return (
     <>
-      <p className="font-hand text-2xl text-herbsoft">first, gather everything</p>
-      <h2 className="mt-1 font-display text-3xl font-semibold">Ingredients</h2>
+      <p className="kicker">First, gather everything</p>
+      <h2 className="mt-1 font-display text-5xl uppercase leading-none">Ingredients</h2>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
         <ScaleChips scale={checklist.scale} setScale={checklist.setScale} />
         {servings ? (
@@ -151,10 +157,13 @@ function IngredientsSlide(props: {
 function StepSlide({ number, total, text }: { number: number; total: number; text: string }) {
   return (
     <>
-      <p className="font-semibold text-herbsoft">
-        Step {number} of {total}
-      </p>
-      <p className="mt-4 text-[1.65rem] leading-snug text-ink">{text}</p>
+      <div className="flex items-end gap-3">
+        <span className="grid h-20 w-20 flex-none place-items-center rounded-full border-[3px] border-ink bg-tomato font-display text-5xl leading-none text-paper shadow-sticker">
+          {number}
+        </span>
+        <p className="pb-1 text-sm font-extrabold uppercase tracking-[0.12em] text-muted">of {total} steps</p>
+      </div>
+      <p className="mt-6 text-[1.65rem] font-medium leading-snug text-ink">{text}</p>
     </>
   );
 }
@@ -162,8 +171,11 @@ function StepSlide({ number, total, text }: { number: number; total: number; tex
 function DoneSlide(props: { onRestart: () => void; onClose: () => void }) {
   return (
     <div className="flex h-full flex-col items-center justify-center text-center">
-      <p className="font-hand text-5xl text-herbsoft">that's it!</p>
-      <p className="mt-3 text-xl text-ink">Time to eat. Enjoy!</p>
+      <BennyMark className="h-28 w-28 -rotate-6" />
+      <p className="mt-5 font-display text-7xl uppercase leading-none text-tomato [text-shadow:4px_4px_0_#141414]">
+        Order up!
+      </p>
+      <p className="mt-3 text-xl font-semibold text-ink">Time to eat. Enjoy!</p>
       <div className="mt-8 flex w-full max-w-xs flex-col gap-3">
         <button type="button" onClick={props.onClose} className="btn-primary py-3 text-lg">
           Back to the recipe
@@ -182,15 +194,15 @@ function IngredientSheet(props: {
   onClose: () => void;
 }) {
   return (
-    <div className="fixed inset-0 z-10 flex flex-col justify-end bg-ink/40" onClick={props.onClose}>
+    <div className="fixed inset-0 z-10 flex flex-col justify-end bg-ink/50" onClick={props.onClose}>
       <div
-        className="max-h-[75vh] animate-[sheetup_0.2s_ease-out] overflow-y-auto rounded-t-2xl bg-paper px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4 shadow-lift"
+        className="max-h-[75vh] animate-[sheetup_0.2s_ease-out] overflow-y-auto rounded-t-3xl border-x-2 border-t-2 border-ink bg-paper px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-label="Ingredients"
       >
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="font-display text-2xl font-semibold">Ingredients</h2>
+          <h2 className="font-display text-3xl uppercase leading-none">Ingredients</h2>
           <button type="button" onClick={props.onClose} className="chip">
             Done
           </button>

@@ -16,6 +16,8 @@ import { useMediaQuery } from "../hooks/useMediaQuery";
 import { useWakeLock } from "../hooks/useWakeLock";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { DETAIL_HERO, GALLERY_THUMB } from "../api/cloudinary";
+import { Icon, type IconName } from "../components/Icon";
+import { MakeAgainBadge, shortDate } from "../components/RecipeCard";
 
 export function RecipePage() {
   const { slug = "" } = useParams();
@@ -38,9 +40,10 @@ export function RecipePage() {
 
   if (isError || !recipe) {
     return (
-      <div className="rounded-card border border-line bg-paper p-10 text-center">
-        <p className="font-hand text-2xl text-berry">we couldn't find that recipe</p>
-        <Link to="/" className="btn-secondary mt-4">
+      <div className="sticker mx-auto max-w-lg p-10 text-center">
+        <p className="kicker text-tomato">86'd</p>
+        <h1 className="mt-2 font-display text-4xl uppercase leading-none">We couldn't find that recipe</h1>
+        <Link to="/" className="btn-secondary mt-6">
           Back to the cookbook
         </Link>
       </div>
@@ -59,8 +62,6 @@ export function RecipePage() {
     }
   }
 
-  const meta = buildMeta(recipe.dateCooked, recipe.prepMinutes, recipe.cookMinutes, recipe.servings);
-
   const share = recipeShareMeta(recipe, {
     siteOrigin: window.location.origin,
     siteName: SITE_NAME,
@@ -69,130 +70,185 @@ export function RecipePage() {
   // The full browsable photo set: hero first, then any gallery shots.
   const photos = [recipe.heroImage, ...recipe.gallery].filter(Boolean) as CloudImage[];
 
+  const mins = (recipe.prepMinutes ?? 0) + (recipe.cookMinutes ?? 0);
+
   return (
-    <article className="mx-auto max-w-3xl">
-      {/* Title + details — sit above the hero photo */}
-      <header className="mb-5">
-        {recipe.makeAgain && (
-          <span className="inline-flex items-center gap-1 text-berry" title="We'd make this again">
-            ♥ <span className="text-sm font-semibold">we'd make this again</span>
-          </span>
-        )}
-        <h1 className="mt-1 font-display text-4xl font-semibold leading-tight">{recipe.title}</h1>
-        {recipe.description && <p className="mt-2 text-lg text-muted">{recipe.description}</p>}
+    <article className="mx-auto max-w-6xl">
+      <Link to="/" className="mb-4 inline-flex items-center gap-1.5 text-sm font-extrabold text-ink hover:text-tomato">
+        <Icon name="arrowLeft" className="h-4 w-4" /> All recipes
+      </Link>
 
-        {recipe.recommendedBy && (
-          <p className="mt-2 text-sm text-muted">
-            Recommended by{" "}
-            {recipe.recommendedBy.instagram ? (
-              <a
-                href={`https://instagram.com/${recipe.recommendedBy.instagram}`}
-                target="_blank"
-                rel="noreferrer"
-                className="font-semibold text-herbsoft underline"
-              >
-                {recipe.recommendedBy.name}
-                <span className="text-muted"> @{recipe.recommendedBy.instagram}</span>
-              </a>
-            ) : (
-              <span className="font-semibold text-ink">{recipe.recommendedBy.name}</span>
-            )}
-          </p>
-        )}
-
-        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
-          {meta.map((m) => (
-            <span key={m}>{m}</span>
-          ))}
-          {typeof recipe.rating === "number" && <StarRating value={recipe.rating} />}
-        </div>
-
-        {recipe.tags.length > 0 && (
-          <div className="mt-3 flex flex-wrap gap-2">
-            {recipe.tags.map((t) => (
-              <span key={t} className="chip">
-                #{t}
-              </span>
-            ))}
-          </div>
-        )}
-
-        <div className="mt-4 flex flex-wrap gap-2">
-          <ShareButton title={share.title} text={share.description} url={share.url} />
-          <button
-            type="button"
-            onClick={() => setCooking((c) => !c)}
-            aria-pressed={cooking}
-            className={cooking ? "btn-primary" : "btn-secondary"}
-          >
-            {cookButtonLabel(cooking, isDesktop, slide)}
-          </button>
-          {isEditor && (
-            <>
-              <Link to={`/recipe/${recipe.slug}/edit`} className="btn-secondary">
-                Edit
-              </Link>
+      {/* Top: portrait photo + title card side by side on desktop; photo first on phones. */}
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-10">
+        <div className="md:sticky md:top-28">
+          <div className="relative overflow-hidden rounded-card border-2 border-ink bg-paper shadow-sticker-lg">
+            {recipe.heroImage ? (
               <button
                 type="button"
-                onClick={handleDelete}
-                className="btn-danger"
-                disabled={del.isPending}
-              >
-                {del.isPending ? "Deleting…" : "Delete"}
-              </button>
-            </>
-          )}
-        </div>
-        {cooking && isDesktop && (
-          <p className="mt-2 text-sm text-muted">
-            {wakeLockSupported
-              ? "Cooking mode is on: your screen stays awake. Tap a step when it's done."
-              : "Cooking mode is on. Tap a step when it's done. (This browser may still dim the screen.)"}
-          </p>
-        )}
-      </header>
-
-      {/* Hero */}
-      <div className="overflow-hidden rounded-card border border-line bg-paper shadow-card">
-        {recipe.heroImage ? (
-          <button
-            type="button"
-            onClick={() => setLightboxIndex(0)}
-            className="block aspect-[16/10] w-full"
-            aria-label="View photo full size"
-          >
-            <RecipeImage image={recipe.heroImage} transform={DETAIL_HERO} alt={recipe.title} />
-          </button>
-        ) : (
-          <div className="aspect-[16/10] w-full">
-            <RecipeImage image={recipe.heroImage} transform={DETAIL_HERO} alt={recipe.title} />
-          </div>
-        )}
-      </div>
-
-      {/* Photo strip — sits directly under the hero; opens the fullscreen viewer */}
-      {recipe.gallery.length > 0 && (
-        <div className="mt-3 grid grid-cols-4 gap-3 sm:grid-cols-6">
-          {recipe.gallery.map((img, i) => {
-            // Index into `photos` — hero (if any) occupies slot 0.
-            const photoIndex = recipe.heroImage ? i + 1 : i;
-            return (
-              <button
-                key={img.publicId}
-                type="button"
-                onClick={() => setLightboxIndex(photoIndex)}
-                className="aspect-square overflow-hidden rounded-lg border border-line transition hover:opacity-90"
+                onClick={() => setLightboxIndex(0)}
+                className="block aspect-[4/5] w-full"
                 aria-label="View photo full size"
               >
-                <RecipeImage image={img} transform={GALLERY_THUMB} alt={recipe.title} />
+                <RecipeImage image={recipe.heroImage} transform={DETAIL_HERO} alt={recipe.title} />
               </button>
-            );
-          })}
+            ) : (
+              <div className="aspect-[4/5] w-full">
+                <RecipeImage image={recipe.heroImage} transform={DETAIL_HERO} alt={recipe.title} />
+              </div>
+            )}
+            {recipe.makeAgain && (
+              <span className="pointer-events-none absolute right-3 top-3">
+                <MakeAgainBadge size="lg" />
+              </span>
+            )}
+          </div>
+
+          {/* Photo strip — opens the fullscreen viewer */}
+          {recipe.gallery.length > 0 && (
+            <div className="-mx-4 mt-4 flex gap-2.5 overflow-x-auto px-4 pb-2 no-scrollbar md:mx-0 md:grid md:grid-cols-5 md:overflow-visible md:px-0">
+              {recipe.gallery.map((img, i) => {
+                // Index into `photos` — hero (if any) occupies slot 0.
+                const photoIndex = recipe.heroImage ? i + 1 : i;
+                return (
+                  <button
+                    key={img.publicId}
+                    type="button"
+                    onClick={() => setLightboxIndex(photoIndex)}
+                    className="aspect-square w-20 flex-none overflow-hidden rounded-xl border-2 border-ink transition
+                      hover:-translate-y-0.5 hover:shadow-sticker-sm md:w-auto"
+                    aria-label={`View photo ${photoIndex + 1} of ${photos.length}`}
+                  >
+                    <RecipeImage image={img} transform={GALLERY_THUMB} alt="" />
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
-      )}
+
+        <header>
+          <p className="kicker">Cooked {shortDate(recipe.dateCooked, true)}</p>
+          <h1 className="mt-2 font-display text-[2.75rem] uppercase leading-[0.93] sm:text-6xl lg:text-7xl">
+            {recipe.title}
+          </h1>
+          {recipe.description && (
+            <p className="mt-3 text-xl font-semibold text-ink/80">{recipe.description}</p>
+          )}
+
+          {recipe.recommendedBy && (
+            <p className="mt-3 text-sm text-muted">
+              Recommended by{" "}
+              {recipe.recommendedBy.instagram ? (
+                <a
+                  href={`https://instagram.com/${recipe.recommendedBy.instagram}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-bold text-tile underline decoration-2 underline-offset-2"
+                >
+                  {recipe.recommendedBy.name}
+                  <span className="font-semibold text-muted"> @{recipe.recommendedBy.instagram}</span>
+                </a>
+              ) : (
+                <span className="font-bold text-ink">{recipe.recommendedBy.name}</span>
+              )}
+            </p>
+          )}
+
+          {/* Order-ticket stats */}
+          <dl className="mt-5 grid grid-cols-3 overflow-hidden rounded-2xl border-2 border-ink bg-mustard shadow-sticker">
+            <TicketStat icon="clock" label={mins > 0 ? "minutes" : "time"} value={mins > 0 ? String(mins) : "–"} />
+            <TicketStat
+              icon="users"
+              label="serves"
+              value={recipe.servings ? String(recipe.servings) : "–"}
+              border
+            />
+            <div className="border-l-2 border-ink px-3 py-3 sm:px-4">
+              <dd className="flex h-9 items-center">
+                {typeof recipe.rating === "number" && recipe.rating > 0 ? (
+                  <StarRating value={recipe.rating} tone="ink" className="[&_svg]:h-[18px] [&_svg]:w-[18px] sm:[&_svg]:h-6 sm:[&_svg]:w-6" />
+                ) : (
+                  <span className="font-display text-4xl leading-none">–</span>
+                )}
+              </dd>
+              <dt className="mt-1 text-xs font-extrabold uppercase tracking-wide">Our rating</dt>
+            </div>
+          </dl>
+
+          {recipe.tags.length > 0 && (
+            <div className="mt-5 flex flex-wrap gap-2">
+              {recipe.tags.map((t) => (
+                <Link key={t} to={`/?tag=${encodeURIComponent(t)}`} className="chip">
+                  {t}
+                </Link>
+              ))}
+            </div>
+          )}
+
+          <div className="mt-6 flex flex-wrap gap-3">
+            <button
+              type="button"
+              onClick={() => setCooking((c) => !c)}
+              aria-pressed={cooking}
+              className={`${cooking ? "btn-mustard" : "btn-primary"} min-h-[52px] px-6 text-lg`}
+            >
+              <Icon name="flame" className="h-5 w-5" />
+              {cookButtonLabel(cooking, isDesktop, slide)}
+            </button>
+            <ShareButton title={share.title} text={share.description} url={share.url} />
+            {isEditor && (
+              <>
+                <Link to={`/recipe/${recipe.slug}/edit`} className="btn-secondary">
+                  <Icon name="pencil" className="h-4 w-4" /> Edit
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleDelete}
+                  className="btn-danger"
+                  disabled={del.isPending}
+                >
+                  <Icon name="trash" className="h-4 w-4" />
+                  {del.isPending ? "Deleting…" : "Delete"}
+                </button>
+              </>
+            )}
+          </div>
+          {cooking && isDesktop && (
+            <p className="mt-3 rounded-xl border-2 border-ink bg-paper px-3 py-2 text-sm font-semibold" role="status">
+              {wakeLockSupported
+                ? "Cooking mode is on: your screen stays awake. Tap a step when it's done."
+                : "Cooking mode is on. Tap a step when it's done. (This browser may still dim the screen.)"}
+            </p>
+          )}
+
+          {/* Notes — a ticket pinned under the title */}
+          {recipe.notes && (
+            <aside className="mt-6 rotate-[-0.6deg] rounded-2xl border-2 border-ink bg-paper p-4 shadow-sticker-sm">
+              <p className="inline-block -rotate-2 rounded border-2 border-tomato px-2 py-0.5 text-xs font-extrabold uppercase tracking-[0.12em] text-tomato">
+                Our notes
+              </p>
+              <p className="mt-2 text-lg font-medium italic leading-snug text-ink">{recipe.notes}</p>
+            </aside>
+          )}
+
+          {/* Cooked for — who we made this for */}
+          {recipe.cookedFor.length > 0 && (
+            <div className="mt-5">
+              <p className="kicker">Cooked for</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {recipe.cookedFor.map((n) => (
+                  <span key={n} className="chip bg-mustard/30">
+                    {n}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+        </header>
+      </div>
 
       {/* Body */}
-      <div className="mt-8 grid gap-8 md:grid-cols-[1fr_1.4fr]">
+      <div className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-8 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-10">
         <IngredientList
           ingredients={recipe.ingredients}
           servings={recipe.servings}
@@ -201,41 +257,18 @@ export function RecipePage() {
         <StepList steps={recipe.steps} cooking={cooking && isDesktop} />
       </div>
 
-      {/* Cooked for — who we made this for */}
-      {recipe.cookedFor.length > 0 && (
-        <aside className="mt-8 rounded-card border border-line bg-paper p-5">
-          <p className="font-hand text-xl text-herbsoft">cooked for</p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {recipe.cookedFor.map((n) => (
-              <span key={n} className="chip">
-                {n}
-              </span>
-            ))}
-          </div>
-        </aside>
-      )}
-
-      {/* Notes — handwritten callout */}
-      {recipe.notes && (
-        <aside className="mt-8 rounded-card border border-saffron/40 bg-saffron/10 p-5">
-          <p className="font-hand text-xl text-herbsoft">our notes</p>
-          <p className="mt-1 font-hand text-2xl leading-snug text-ink">{recipe.notes}</p>
-        </aside>
-      )}
-
       {/* Source */}
       {recipe.sourceUrl && (
-        <p className="mt-6 text-sm text-muted">
+        <p className="mt-8 text-sm text-muted">
           Adapted from{" "}
           <a
             href={recipe.sourceUrl}
             target="_blank"
             rel="noreferrer"
-            className="text-herbsoft underline"
+            className="inline-flex items-center gap-1 font-bold text-tile underline decoration-2 underline-offset-2"
           >
-            the original
+            the original <Icon name="external" className="h-3.5 w-3.5" />
           </a>
-          .
         </p>
       )}
 
@@ -269,43 +302,34 @@ export function RecipePage() {
   );
 }
 
+function TicketStat(props: { icon: IconName; label: string; value: string; border?: boolean }) {
+  return (
+    <div className={`px-3 py-3 sm:px-4 ${props.border ? "border-l-2 border-ink" : ""}`}>
+      <dd className="flex h-9 items-center gap-1.5 font-display text-4xl leading-none">
+        <Icon name={props.icon} className="hidden h-5 w-5 sm:inline-block" />
+        {props.value}
+      </dd>
+      <dt className="mt-1 text-xs font-extrabold uppercase tracking-wide">{props.label}</dt>
+    </div>
+  );
+}
+
 /** Phones resume where they left off; desktop toggles inline cooking mode. */
 function cookButtonLabel(cooking: boolean, isDesktop: boolean, slide: number): string {
   if (isDesktop) return cooking ? "Done cooking" : "Start cooking";
   return slide > 0 ? `Resume cooking (step ${slide})` : "Start cooking";
 }
 
-function buildMeta(
-  dateCooked: string,
-  prep?: number,
-  cook?: number,
-  servings?: number,
-): string[] {
-  const out: string[] = [];
-  const d = new Date(dateCooked);
-  if (!Number.isNaN(d.getTime())) {
-    // dateCooked is a calendar day stored as UTC midnight ("2026-11-03" →
-    // 2026-11-03T00:00Z). Read it back in UTC, or US viewers see the day before.
-    const day = d.toLocaleDateString(undefined, {
-      month: "long",
-      day: "numeric",
-      year: "numeric",
-      timeZone: "UTC",
-    });
-    out.push(`Cooked ${day}`);
-  }
-  const time = (prep ?? 0) + (cook ?? 0);
-  if (time > 0) out.push(`${time} min`);
-  if (servings) out.push(`Serves ${servings}`);
-  return out;
-}
-
 function DetailSkeleton() {
   return (
-    <div className="mx-auto max-w-3xl" aria-hidden>
-      <div className="aspect-[16/10] w-full animate-pulse rounded-card bg-line/60" />
-      <div className="mt-5 h-9 w-2/3 animate-pulse rounded bg-line/60" />
-      <div className="mt-3 h-4 w-1/2 animate-pulse rounded bg-line/50" />
+    <div className="mx-auto grid max-w-6xl gap-6 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-10" aria-hidden>
+      <div className="aspect-[4/5] w-full animate-pulse rounded-card bg-line" />
+      <div>
+        <div className="h-3 w-32 animate-pulse rounded bg-line" />
+        <div className="mt-4 h-14 w-5/6 animate-pulse rounded bg-line" />
+        <div className="mt-3 h-14 w-2/3 animate-pulse rounded bg-line" />
+        <div className="mt-6 h-20 w-full animate-pulse rounded-2xl bg-line/70" />
+      </div>
     </div>
   );
 }

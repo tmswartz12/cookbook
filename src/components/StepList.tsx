@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Icon } from "./Icon";
 
 interface Props {
   steps: string[];
@@ -22,19 +23,20 @@ export function StepList({ steps, cooking }: Props) {
 
   return (
     <section>
-      <div className="flex items-baseline justify-between gap-2">
-        <h2 className="font-display text-2xl font-semibold">Steps</h2>
+      <div className="flex items-end justify-between gap-2">
+        <h2 className="font-display text-4xl uppercase leading-none">Steps</h2>
         {done.size > 0 && (
           <button
             type="button"
             onClick={() => setDone(new Set())}
-            className="text-sm text-muted underline"
+            className="inline-flex items-center gap-1 text-sm font-bold text-muted underline decoration-2 underline-offset-2 hover:text-ink"
           >
-            Reset steps
+            <Icon name="reset" className="h-4 w-4" /> Reset steps
           </button>
         )}
       </div>
-      <ol className="mt-3 space-y-2">
+      <p className="mt-1 text-sm text-muted">Tap a step when it's done.</p>
+      <ol className="mt-4 space-y-3">
         {steps.map((step, i) => {
           const isDone = done.has(i);
           const isCurrent = i === current;
@@ -44,21 +46,26 @@ export function StepList({ steps, cooking }: Props) {
                 type="button"
                 onClick={() => toggle(i)}
                 aria-pressed={isDone}
+                aria-current={isCurrent ? "step" : undefined}
                 className={[
-                  "flex w-full gap-3 rounded-xl border p-2 text-left transition",
-                  isCurrent ? "border-herb bg-herb/10" : "border-transparent",
+                  "flex w-full gap-4 rounded-2xl border-2 p-3 text-left transition sm:p-4",
+                  isCurrent
+                    ? "border-ink bg-mustard shadow-sticker"
+                    : isDone
+                      ? "border-transparent bg-transparent"
+                      : "border-ink bg-paper hover:shadow-sticker-sm",
                   cooking ? "text-lg" : "",
                 ].join(" ")}
               >
                 <span
                   className={[
-                    "grid h-7 w-7 flex-none place-items-center rounded-full font-body text-sm font-semibold",
-                    isDone ? "bg-line text-muted" : "bg-herb text-paper",
+                    "grid h-11 w-11 flex-none place-items-center rounded-full border-2 font-display text-2xl leading-none",
+                    isDone ? "border-ink/30 bg-line text-muted" : "border-ink bg-tomato text-paper",
                   ].join(" ")}
                 >
-                  {isDone ? "✓" : i + 1}
+                  {isDone ? <Icon name="check" className="h-5 w-5" /> : i + 1}
                 </span>
-                <span className={isDone ? "pt-0.5 text-muted line-through" : "pt-0.5"}>
+                <span className={isDone ? "pt-2 text-muted line-through decoration-2" : "pt-2 leading-relaxed"}>
                   {step}
                 </span>
               </button>

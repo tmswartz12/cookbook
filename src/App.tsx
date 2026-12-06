@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import { Header } from "./components/Header";
 import { useAuth } from "./components/AuthProvider";
 import { GalleryPage } from "./pages/GalleryPage";
+import { BennyMark } from "./components/Logo";
 
 // Code-split the routes a visitor doesn't need on first paint (keeps the
 // gallery launch light; the form route also pulls in the image uploader).
@@ -30,8 +31,9 @@ function RequireEditor({ children }: { children: ReactElement }) {
 
 function PageSpinner() {
   return (
-    <div className="flex min-h-[40vh] items-center justify-center text-muted" aria-busy="true">
-      <span className="font-hand text-2xl">one sec…</span>
+    <div className="flex min-h-[40vh] flex-col items-center justify-center gap-3 text-muted" aria-busy="true">
+      <BennyMark className="h-14 w-14 animate-bounce" />
+      <span className="font-bold">One sec, Benny's fetching it…</span>
     </div>
   );
 }
@@ -42,14 +44,14 @@ export default function App() {
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50
-          focus:rounded-full focus:bg-herb focus:px-4 focus:py-2 focus:text-paper"
+          focus:rounded-full focus:border-2 focus:border-ink focus:bg-mustard focus:px-4 focus:py-2 focus:font-bold focus:text-ink"
       >
         Skip to content
       </a>
       <Header />
       <main
         id="main"
-        className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-10"
+        className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8"
       >
         <Suspense fallback={<PageSpinner />}>
           <Routes>
@@ -79,8 +81,20 @@ export default function App() {
           </Routes>
         </Suspense>
       </main>
-      <footer className="border-t border-line py-6 text-center font-hand text-lg text-muted">
-        cooked with love · {new Date().getFullYear()}
+      <footer className="mt-10 border-t-2 border-ink bg-ink text-paper">
+        <div className="checker h-2.5 border-b-2 border-ink" aria-hidden />
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-6 sm:px-6">
+          <div className="flex items-center gap-3">
+            <BennyMark className="h-10 w-10" />
+            <p className="font-display text-xl uppercase leading-none">
+              Cooked with love
+              <span className="mt-1 block font-body text-xs font-bold normal-case tracking-normal text-paper/70">
+                by Tyler, Sarah &amp; Benny · {new Date().getFullYear()}
+              </span>
+            </p>
+          </div>
+          <p className="text-sm text-paper/70">Every recipe here, we actually made.</p>
+        </div>
       </footer>
     </div>
   );

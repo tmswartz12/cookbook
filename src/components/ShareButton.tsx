@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Icon } from "./Icon";
 
 interface Props {
   title: string; // share-sheet title
@@ -56,7 +57,7 @@ export function ShareButton({ title, text, url, className }: Props) {
       className={`btn-secondary ${className ?? ""}`}
       aria-live="polite"
     >
-      <span aria-hidden>{status === "copied" ? "✓" : "↗"}</span>
+      <Icon name={status === "copied" ? "check" : "share"} className="h-4 w-4" />
       {label}
     </button>
   );

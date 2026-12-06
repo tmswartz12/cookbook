@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { CloudImage } from "@shared/types";
 import { cld, LIGHTBOX } from "../api/cloudinary";
+import { Icon } from "./Icon";
 
 interface Props {
   images: CloudImage[];
@@ -69,7 +70,7 @@ export function Lightbox({ images, startIndex = 0, alt, onClose }: Props) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/85 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/90 p-4"
       role="dialog"
       aria-modal="true"
       aria-label={`${alt} — photo ${index + 1} of ${count}`}
@@ -87,7 +88,7 @@ export function Lightbox({ images, startIndex = 0, alt, onClose }: Props) {
           alt={`${alt} (${index + 1}/${count})`}
           decoding="async"
           onLoad={() => markLoaded(index)}
-          className={`max-h-[88vh] max-w-full rounded-lg shadow-lift transition-opacity duration-200 ${
+          className={`max-h-[88vh] max-w-full rounded-xl border-2 border-paper transition-opacity duration-200 ${
             loaded.has(index) ? "opacity-100" : "opacity-0"
           }`}
         />
@@ -97,10 +98,10 @@ export function Lightbox({ images, startIndex = 0, alt, onClose }: Props) {
       <button
         type="button"
         onClick={onClose}
-        className="absolute right-4 top-4 grid h-10 w-10 place-items-center rounded-full bg-paper text-herb shadow-card"
+        className="icon-btn absolute right-4 top-4"
         aria-label="Close"
       >
-        ✕
+        <Icon name="close" className="h-5 w-5" />
       </button>
 
       {count > 1 && (
@@ -111,10 +112,10 @@ export function Lightbox({ images, startIndex = 0, alt, onClose }: Props) {
               e.stopPropagation();
               go(-1);
             }}
-            className="absolute left-3 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-paper/90 text-herb shadow-card sm:left-6"
+            className="icon-btn absolute left-3 top-1/2 -translate-y-1/2 active:-translate-y-1/2 sm:left-6"
             aria-label="Previous photo"
           >
-            ‹
+            <Icon name="chevronLeft" className="h-6 w-6" />
           </button>
           <button
             type="button"
@@ -122,14 +123,14 @@ export function Lightbox({ images, startIndex = 0, alt, onClose }: Props) {
               e.stopPropagation();
               go(1);
             }}
-            className="absolute right-3 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-paper/90 text-herb shadow-card sm:right-6"
+            className="icon-btn absolute right-3 top-1/2 -translate-y-1/2 active:-translate-y-1/2 sm:right-6"
             aria-label="Next photo"
           >
-            ›
+            <Icon name="chevronRight" className="h-6 w-6" />
           </button>
 
           {/* Counter */}
-          <span className="absolute bottom-5 left-1/2 -translate-x-1/2 rounded-full bg-paper/90 px-3 py-1 text-sm font-semibold text-herb shadow-card">
+          <span className="absolute bottom-5 left-1/2 -translate-x-1/2 rounded-full border-2 border-ink bg-mustard px-3 py-1 text-sm font-extrabold text-ink">
             {index + 1} / {count}
           </span>
         </>

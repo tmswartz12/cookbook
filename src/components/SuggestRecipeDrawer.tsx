@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import type { SuggestionInput } from "@shared/types";
 import { errorMessage, useSubmitSuggestion } from "../api/client";
+import { Icon } from "./Icon";
+import { BennyMark } from "./Logo";
 
 interface Props {
   open: boolean;
@@ -90,27 +92,30 @@ export function SuggestRecipeDrawer({ open, onClose }: Props) {
     >
       <aside
         className="flex h-full w-full max-w-md animate-[slidein_0.2s_ease-out] flex-col overflow-y-auto
-          bg-butter shadow-lift"
+          border-l-2 border-ink bg-bun"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4 sm:px-6">
+        <div className="flex items-start justify-between gap-3 border-b-2 border-ink bg-mustard px-5 py-5 sm:px-6">
           <div>
-            <p className="font-hand text-2xl text-saffron">got a recipe for us?</p>
-            <h2 className="font-display text-2xl font-semibold text-herb">Suggest a recipe</h2>
+            <p className="kicker text-ink">Got a recipe for us?</p>
+            <h2 className="mt-1 font-display text-4xl uppercase leading-none text-ink">Suggest a recipe</h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-paper text-herb shadow-card"
+            className="icon-btn"
             aria-label="Close"
           >
-            ✕
+            <Icon name="close" className="h-5 w-5" />
           </button>
         </div>
 
         {done ? (
           <div className="flex flex-1 flex-col items-center justify-center px-6 py-12 text-center">
-            <p className="font-hand text-4xl text-saffron">yum — thank you!</p>
+            <BennyMark className="h-20 w-20 -rotate-6" />
+            <p className="mt-4 font-display text-5xl uppercase leading-none text-tomato [text-shadow:3px_3px_0_#141414]">
+              Thank you!
+            </p>
             <p className="mt-3 text-muted">
               We got your suggestion. We'll take a look and maybe cook it up soon.
             </p>
@@ -172,7 +177,7 @@ export function SuggestRecipeDrawer({ open, onClose }: Props) {
             </Field>
 
             {submitError && (
-              <p className="rounded-lg border border-berry/40 bg-berry/10 px-3 py-2 text-sm text-berry">
+              <p className="rounded-xl border-2 border-tomato bg-tomato/10 px-3 py-2 text-sm font-semibold text-tomato">
                 {submitError}
               </p>
             )}
@@ -207,7 +212,7 @@ function Field({
         <span className="label">{label}</span>
         {children}
       </label>
-      {error && <p className="mt-1 text-sm text-berry">{error}</p>}
+      {error && <p className="mt-1 text-sm text-tomato">{error}</p>}
     </div>
   );
 }

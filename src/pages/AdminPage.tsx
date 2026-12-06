@@ -1,3 +1,4 @@
+import { Icon } from "../components/Icon";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
@@ -38,7 +39,7 @@ export function AdminPage() {
   }, [isLoading, isEditor, next]);
 
   if (isLoading || (isEditor && next)) {
-    return <p className="py-10 text-center font-hand text-2xl text-muted">one sec…</p>;
+    return <p className="py-10 text-center font-bold text-muted">One sec…</p>;
   }
 
   if (!isEditor) return <AdminSignIn />;
@@ -100,8 +101,8 @@ function AdminSignIn() {
 
   return (
     <section className="mx-auto max-w-md py-10 text-center">
-      <p className="font-hand text-3xl text-saffron">welcome back, chef</p>
-      <h1 className="mt-2 font-display text-4xl font-semibold">Sign in</h1>
+      <p className="kicker">Welcome back, chef</p>
+      <h1 className="mt-2 font-display text-6xl uppercase leading-none">Sign in</h1>
       <p className="mt-3 text-muted">
         Tyler &amp; Sarah sign in to add and edit recipes. Everyone else can browse without an
         account — no sign-in needed.
@@ -118,7 +119,7 @@ function AdminSignIn() {
       </div>
 
       {error && (
-        <p className="mt-4 rounded-lg border border-berry/40 bg-berry/10 px-3 py-2 text-sm text-berry">
+        <p className="mt-4 rounded-xl border-2 border-tomato bg-tomato/10 px-3 py-2 text-sm font-semibold text-tomato">
           {error}
         </p>
       )}
@@ -146,8 +147,8 @@ function SuggestionsDashboard() {
     <section className="mx-auto max-w-3xl space-y-8">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="font-hand text-3xl text-saffron">the suggestion box</p>
-          <h1 className="mt-1 font-display text-3xl font-semibold sm:text-4xl">
+          <p className="kicker">The suggestion box</p>
+          <h1 className="mt-1 font-display text-5xl uppercase leading-none sm:text-6xl">
             Recipe suggestions
           </h1>
           <p className="mt-2 text-muted">
@@ -161,7 +162,7 @@ function SuggestionsDashboard() {
       </header>
 
       {isLoading ? (
-        <p className="font-hand text-2xl text-muted">loading suggestions…</p>
+        <p className="font-bold text-muted">Loading suggestions…</p>
       ) : (suggestions?.length ?? 0) === 0 ? (
         <EmptyState title="No suggestions yet" line="quiet in here" />
       ) : (
@@ -197,7 +198,7 @@ function Group({
   if (count === 0) return null;
   return (
     <div>
-      <h2 className="mb-3 font-display text-xl font-semibold text-herb">
+      <h2 className="mb-3 font-display text-3xl uppercase leading-none text-ink">
         {label} <span className="text-muted">· {count}</span>
       </h2>
       <ul className="space-y-3">{children}</ul>
@@ -217,16 +218,16 @@ function SuggestionRow({ suggestion: s }: { suggestion: Suggestion }) {
 
   return (
     <li
-      className={`rounded-card border border-line bg-paper p-4 shadow-card transition ${
+      className={`rounded-card border-2 border-ink bg-paper p-4 shadow-sticker transition ${
         s.cooked ? "opacity-70" : ""
       }`}
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="font-display text-lg font-semibold text-ink">
+          <h3 className="font-display text-2xl uppercase leading-none text-ink">
             {s.title}
             {s.cooked && (
-              <span className="ml-2 rounded-full bg-herb px-2 py-0.5 align-middle text-xs font-semibold text-paper">
+              <span className="ml-2 rounded-full bg-ink px-2 py-0.5 align-middle text-xs font-semibold text-paper">
                 cooked
               </span>
             )}
@@ -240,7 +241,7 @@ function SuggestionRow({ suggestion: s }: { suggestion: Suggestion }) {
                   href={`https://instagram.com/${s.instagram}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="text-herbsoft hover:underline"
+                  className="text-tile hover:underline"
                 >
                   @{s.instagram}
                 </a>
@@ -253,9 +254,9 @@ function SuggestionRow({ suggestion: s }: { suggestion: Suggestion }) {
               href={s.sourceUrl}
               target="_blank"
               rel="noreferrer"
-              className="mt-2 inline-block text-sm text-herbsoft hover:underline"
+              className="mt-2 inline-block text-sm text-tile hover:underline"
             >
-              View recipe ↗
+              View recipe <Icon name="external" className="inline h-3.5 w-3.5" />
             </a>
           )}
         </div>
@@ -273,11 +274,11 @@ function SuggestionRow({ suggestion: s }: { suggestion: Suggestion }) {
             type="button"
             onClick={handleDelete}
             disabled={remove.isPending}
-            className="grid h-9 w-9 place-items-center rounded-full text-muted transition hover:bg-berry/10 hover:text-berry"
+            className="grid h-9 w-9 place-items-center rounded-full text-muted transition hover:bg-tomato/10 hover:text-tomato"
             aria-label={`Delete suggestion "${s.title}"`}
             title="Delete"
           >
-            🗑
+            <Icon name="trash" className="h-5 w-5" />
           </button>
         </div>
       </div>

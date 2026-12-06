@@ -1,31 +1,37 @@
 import type { Config } from "tailwindcss";
 
+/**
+ * Corner Deli theme: a neighborhood sandwich-shop poster. Bold condensed
+ * display type, mustard / tomato / tile blue, chunky ink outlines and hard
+ * offset ("sticker") shadows. Anton is for titles and numbers only; anything
+ * you read while cooking is set in Archivo.
+ */
 export default {
   content: ["./index.html", "./src/**/*.{ts,tsx}"],
   theme: {
     extend: {
       colors: {
-        butter: "#F4EBD9", // page background
-        paper: "#FFFDF8", // cards / surfaces
-        herb: "#1C2E50", // primary brand, header, headings, primary buttons (deep blue)
-        herbsoft: "#2E4A7C", // secondary blue
-        saffron: "#E0962B", // ratings, highlights, accents
-        berry: "#B23A3A", // make-again heart, destructive actions
-        ink: "#22293A", // body text (blue-tinted)
-        muted: "#707788", // secondary text
-        line: "#E3D9C2", // borders / dividers
+        bun: "#FFF4D4", // page background (butcher-paper yellow)
+        paper: "#FFFFFF", // cards / surfaces
+        ink: "#141414", // text, headings, outlines
+        tomato: "#E63B2E", // primary actions, header, make-again
+        mustard: "#F2B705", // highlights, stars, active states
+        tile: "#1F5FBF", // links, secondary accent
+        muted: "#5E584C", // secondary text (AA on bun and paper)
+        line: "#EADFBF", // soft dividers, placeholders
       },
       fontFamily: {
-        display: ['"Fraunces"', "Georgia", "serif"],
-        body: ['"DM Sans"', "system-ui", "sans-serif"],
-        hand: ['"Caveat"', "cursive"],
+        display: ['"Anton"', "Impact", '"Arial Narrow"', "sans-serif"],
+        body: ['"Archivo"', "system-ui", "sans-serif"],
       },
       boxShadow: {
-        card: "0 1px 2px rgba(34, 41, 58, 0.06), 0 8px 24px rgba(34, 41, 58, 0.08)",
-        lift: "0 4px 8px rgba(34, 41, 58, 0.08), 0 16px 40px rgba(34, 41, 58, 0.12)",
+        "sticker-sm": "2px 2px 0 0 #141414",
+        sticker: "4px 4px 0 0 #141414",
+        "sticker-lg": "6px 6px 0 0 #141414",
+        lift: "0 10px 30px rgba(20, 20, 20, 0.25)",
       },
       borderRadius: {
-        card: "14px",
+        card: "18px",
       },
     },
   },

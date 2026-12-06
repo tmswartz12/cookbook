@@ -1026,10 +1026,10 @@ function loadShell() {
 
     <!-- Google Identity Services (used by the editor sign-in flow) -->
     <script src="https://accounts.google.com/gsi/client" async defer></script>
-    <script type="module" crossorigin src="/assets/index-DfVKaAyL.js"></script>
+    <script type="module" crossorigin src="/assets/index-DJYUlbhD.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/react-jbB1VXXT.js">
     <link rel="modulepreload" crossorigin href="/assets/query-BsKOxXyf.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-BQ7MWDJ_.css">
+    <link rel="stylesheet" crossorigin href="/assets/index-B9ykHg0z.css">
   </head>
   <body>
     <div id="root"></div>
@@ -1197,7 +1197,7 @@ var recipeFields = {
   cookedFor: import_zod2.z.array(import_zod2.z.string()).optional().describe("Names of the people they cooked for.")
 };
 var NUTRITION_KEYS = ["calories", "proteinGrams", "carbsGrams", "fatGrams"];
-var NUTRITION_HOW = "Estimate it line by line in ingredientNutrition: one entry per ingredient line (not section titles), with the line copied exactly and calories, proteinGrams, carbsGrams and fatGrams for the whole amount on that line (standard values, raw weights, typical brands; for oil, butter or a marinade, only what ends up eaten). Salt, water and garnishes are 0. For a build-your-plate dish (chicken or lamb), set choice on the lines that belong to one option; plates are assumed to split evenly between the options. The site adds the lines up and divides by servings, so the per-serving fields (calories, proteinGrams...) aren't needed. If servings is missing, assume a sensible number, set servings to it, and say so. Each line's protein\xD74 + carbs\xD74 + fat\xD79 should land within about 10% of its calories. Show the cooks the per-serving total with your main assumptions in one line.";
+var NUTRITION_HOW = "Estimate it line by line in ingredientNutrition: one entry per ingredient line (not section titles), with the line copied exactly and calories, proteinGrams, carbsGrams and fatGrams for the whole amount on that line (standard values, raw weights, typical brands; for oil, butter or a marinade, only what ends up eaten). Salt, water and garnishes are 0. A line that appears twice (oil in two sections) needs an entry each time. For a build-your-plate dish (chicken or lamb), set choice on the lines that belong to one option; plates are assumed to split evenly between the options. The site adds the lines up and divides by servings, so the per-serving fields (calories, proteinGrams...) aren't needed. If servings is missing, assume a sensible number, set servings to it, and say so. Each line's protein\xD74 + carbs\xD74 + fat\xD79 should land within about 10% of its calories. Show the cooks the per-serving total with your main assumptions in one line.";
 function macroMismatch(n) {
   if (!n || typeof n.calories !== "number" || n.calories <= 0) return void 0;
   if ([n.protein, n.carbs, n.fat].some((v) => typeof v !== "number")) return void 0;
@@ -1216,6 +1216,17 @@ function nutritionCheck(r) {
   }
   if (!r.servings) return "Set servings so the per-serving numbers can be worked out from the lines.";
   return macroMismatch(r.nutrition);
+}
+function unmatchedLines(sent, r) {
+  if (!sent?.length) return void 0;
+  const lines = new Set(r.ingredients.map((l) => l.trim()));
+  const bad = sent.map((e) => e.line).filter((l) => !lines.has(l.trim()));
+  if (bad.length === 0) return void 0;
+  return `These ingredientNutrition lines don't match any ingredient exactly, so they were ignored: ${bad.map((l) => `"${l}"`).join(", ")}. Copy each line exactly as it is in ingredients and send them again with update_recipe.`;
+}
+function checks(...notes) {
+  const text = notes.filter(Boolean).join(" ");
+  return text || void 0;
 }
 function toBody(input) {
   const {
@@ -1326,7 +1337,7 @@ function createMcpServer(editorEmail2, origin) {
       if (!parsed.success) return refuse("Some fields need fixing.", zodFields(parsed.error));
       try {
         const recipe = await createRecipe(parsed.data, editorEmail2);
-        const check = nutritionCheck(recipe);
+        const check = checks(unmatchedLines(input.ingredientNutrition, recipe), nutritionCheck(recipe));
         return json({ created: summary(recipe, origin), ...check && { nutritionCheck: check } });
       } catch (err) {
         if (err instanceof RecipeError) return refuse(err.message);
@@ -1372,7 +1383,10 @@ function createMcpServer(editorEmail2, origin) {
         const recipeChanged = input.ingredients !== void 0 || input.servings !== void 0;
         const sentNutrition = input.ingredientNutrition !== void 0 || NUTRITION_KEYS.some((k) => input[k] !== void 0);
         const hasLines = (recipe.ingredientNutrition?.length ?? 0) > 0;
-        const check = recipeChanged && !sentNutrition && !hasLines ? "Ingredients or servings changed but nutrition wasn't updated. Estimate each ingredient line and send ingredientNutrition with update_recipe." : nutritionCheck(recipe);
+        const check = checks(
+          unmatchedLines(input.ingredientNutrition, recipe),
+          recipeChanged && !sentNutrition && !hasLines ? "Ingredients or servings changed but nutrition wasn't updated. Estimate each ingredient line and send ingredientNutrition with update_recipe." : nutritionCheck(recipe)
+        );
         return json({ updated: summary(recipe, origin), ...check && { nutritionCheck: check } });
       } catch (err) {
         if (err instanceof RecipeError) return refuse(err.message);

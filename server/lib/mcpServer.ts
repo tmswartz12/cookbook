@@ -111,7 +111,7 @@ const NUTRITION_KEYS = ["calories", "proteinGrams", "carbsGrams", "fatGrams"] as
 
 // How Claude should work out nutrition. The site labels these numbers "Est.".
 const NUTRITION_HOW =
-  "Estimate it line by line in ingredientNutrition: one entry per ingredient line (not section titles), with the line copied exactly and calories, proteinGrams, carbsGrams and fatGrams for the whole amount on that line (standard values, raw weights, typical brands; for oil, butter or a marinade, only what ends up eaten). Salt, water and garnishes are 0. For a build-your-plate dish (chicken or lamb), set choice on the lines that belong to one option; plates are assumed to split evenly between the options. The site adds the lines up and divides by servings, so the per-serving fields (calories, proteinGrams...) aren't needed. If servings is missing, assume a sensible number, set servings to it, and say so. Each line's protein×4 + carbs×4 + fat×9 should land within about 10% of its calories. Show the cooks the per-serving total with your main assumptions in one line.";
+  "Estimate it line by line in ingredientNutrition: one entry per ingredient line (not section titles), with the line copied exactly and calories, proteinGrams, carbsGrams and fatGrams for the whole amount on that line (standard values, raw weights, typical brands; for oil, butter or a marinade, only what ends up eaten). Salt, water and garnishes are 0. A line that appears twice (oil in two sections) needs an entry each time. For a build-your-plate dish (chicken or lamb), set choice on the lines that belong to one option; plates are assumed to split evenly between the options. The site adds the lines up and divides by servings, so the per-serving fields (calories, proteinGrams...) aren't needed. If servings is missing, assume a sensible number, set servings to it, and say so. Each line's protein×4 + carbs×4 + fat×9 should land within about 10% of its calories. Show the cooks the per-serving total with your main assumptions in one line.";
 
 type Nutr = { calories?: number; protein?: number; carbs?: number; fat?: number };
 
@@ -136,6 +136,21 @@ function nutritionCheck(r: RecipeType): string | undefined {
   }
   if (!r.servings) return "Set servings so the per-serving numbers can be worked out from the lines.";
   return macroMismatch(r.nutrition);
+}
+
+/** Sent line estimates whose line isn't an ingredient as written: the site ignores them. */
+function unmatchedLines(sent: { line: string }[] | undefined, r: RecipeType): string | undefined {
+  if (!sent?.length) return undefined;
+  const lines = new Set(r.ingredients.map((l) => l.trim()));
+  const bad = sent.map((e) => e.line).filter((l) => !lines.has(l.trim()));
+  if (bad.length === 0) return undefined;
+  return `These ingredientNutrition lines don't match any ingredient exactly, so they were ignored: ${bad.map((l) => `"${l}"`).join(", ")}. Copy each line exactly as it is in ingredients and send them again with update_recipe.`;
+}
+
+/** All the nutrition notes for Claude, joined, or undefined when there's nothing to fix. */
+function checks(...notes: (string | undefined)[]): string | undefined {
+  const text = notes.filter(Boolean).join(" ");
+  return text || undefined;
 }
 
 type RecipeFields = { [K in keyof typeof recipeFields]?: z.infer<(typeof recipeFields)[K]> };
@@ -260,7 +275,7 @@ export function createMcpServer(editorEmail: string, origin: string): McpServer 
       if (!parsed.success) return refuse("Some fields need fixing.", zodFields(parsed.error));
       try {
         const recipe = await createRecipe(parsed.data, editorEmail);
-        const check = nutritionCheck(recipe);
+        const check = checks(unmatchedLines(input.ingredientNutrition, recipe), nutritionCheck(recipe));
         return json({ created: summary(recipe, origin), ...(check && { nutritionCheck: check }) });
       } catch (err) {
         if (err instanceof RecipeError) return refuse(err.message);
@@ -315,10 +330,12 @@ export function createMcpServer(editorEmail: string, origin: string): McpServer 
         const sentNutrition =
           input.ingredientNutrition !== undefined || NUTRITION_KEYS.some((k) => input[k] !== undefined);
         const hasLines = (recipe.ingredientNutrition?.length ?? 0) > 0;
-        const check =
+        const check = checks(
+          unmatchedLines(input.ingredientNutrition, recipe),
           recipeChanged && !sentNutrition && !hasLines
             ? "Ingredients or servings changed but nutrition wasn't updated. Estimate each ingredient line and send ingredientNutrition with update_recipe."
-            : nutritionCheck(recipe);
+            : nutritionCheck(recipe),
+        );
         return json({ updated: summary(recipe, origin), ...(check && { nutritionCheck: check }) });
       } catch (err) {
         if (err instanceof RecipeError) return refuse(err.message);

@@ -838,12 +838,12 @@ function loadShell() {
     <meta property="og:title" content="Tyler &amp; Sarah's Cookbook" />
     <meta property="og:description" content="Recipes we cook, with photos. Starring Benny." />
     <meta property="og:url" content="https://swartzstacks.com/" />
-    <meta property="og:image" content="https://swartzstacks.com/og.png" />
+    <meta property="og:image" content="https://swartzstacks.com/og.png?v=3" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Tyler, Sarah and Benny the dog in chef's hats" />
+    <meta property="og:image:alt" content="Tyler &amp; Sarah's Cookbook: Benny the dog in a chef's hat on a deli sign" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:image" content="https://swartzstacks.com/og.png" />
+    <meta name="twitter:image" content="https://swartzstacks.com/og.png?v=3" />
 
     <!-- Fonts: Anton (display: titles + numbers), Archivo (body/UI) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -938,7 +938,7 @@ ogRouter.get("/recipe/:slug", async (req, res, next) => {
             );
           }
         } else {
-          share.imageUrl = `${origin}/og.png`;
+          share.imageUrl = `${origin}/og.png?v=3`;
         }
         const schema = recipeJsonLd(recipe, {
           url: share.url,
@@ -952,7 +952,7 @@ ogRouter.get("/recipe/:slug", async (req, res, next) => {
           title: SITE_NAME,
           description: "Recipes we cook, with photos.",
           url: `${origin}/recipe/${req.params.slug}`,
-          imageUrl: `${origin}/og.png`
+          imageUrl: `${origin}/og.png?v=3`
         });
       }
     } catch {
@@ -960,7 +960,7 @@ ogRouter.get("/recipe/:slug", async (req, res, next) => {
         title: SITE_NAME,
         description: "Recipes we cook, with photos.",
         url: `${origin}/recipe/${req.params.slug}`,
-        imageUrl: `${origin}/og.png`
+        imageUrl: `${origin}/og.png?v=3`
       });
     }
     res.status(200).set("Content-Type", "text/html; charset=utf-8").set("Cache-Control", "public, max-age=0, s-maxage=300, stale-while-revalidate=86400").send(injectHead(shell, tags));

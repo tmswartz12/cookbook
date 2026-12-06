@@ -38,6 +38,7 @@ const refuse = (message: string, fields?: Record<string, string>) => ({
 });
 
 // Fields Claude can set, shared by create_recipe and update_recipe. Mapped
+// Nutrition numbers are coerced: a client holding an older tool list sends them as text.
 // onto the site's own schema (recommendedBy is flattened for Claude).
 const recipeFields = {
   title: z.string().describe("Recipe name, as the cooks would title it."),
@@ -61,10 +62,10 @@ const recipeFields = {
   prepMinutes: z.number().int().min(0).optional(),
   cookMinutes: z.number().int().min(0).optional(),
   servings: z.number().int().min(0).optional(),
-  calories: z.number().min(0).optional().describe("Calories per serving."),
-  proteinGrams: z.number().min(0).optional().describe("Protein per serving, in grams."),
-  carbsGrams: z.number().min(0).optional().describe("Carbohydrates per serving, in grams."),
-  fatGrams: z.number().min(0).optional().describe("Fat per serving, in grams."),
+  calories: z.coerce.number().min(0).optional().describe("Calories per serving."),
+  proteinGrams: z.coerce.number().min(0).optional().describe("Protein per serving, in grams."),
+  carbsGrams: z.coerce.number().min(0).optional().describe("Carbohydrates per serving, in grams."),
+  fatGrams: z.coerce.number().min(0).optional().describe("Fat per serving, in grams."),
   rating: z.number().int().min(1).max(5).optional().describe("The cooks' own 1-5 rating."),
   makeAgain: z.boolean().optional().describe('"We\'d make this again" heart.'),
   notes: z.string().max(4000).optional().describe("Their tweaks and commentary, in their words."),

@@ -16,6 +16,7 @@
     "seed": "tsx --tsconfig tsconfig.node.json --env-file=.env server/seed.ts"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@tanstack/react-query": "^5.51.0",
     "axios": "^1.7.0",
     "cloudinary": "^2.4.0",

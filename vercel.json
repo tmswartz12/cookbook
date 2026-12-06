@@ -3,8 +3,25 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "rewrites": [
-    { "source": "/api/(.*)", "destination": "/api/index" },
-    { "source": "/recipe/:slug", "destination": "/api/index" },
-    { "source": "/((?!api/).*)", "destination": "/" }
+    {
+      "source": "/api/(.*)",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/oauth/(.*)",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/.well-known/(.*)",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/recipe/:slug",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/((?!api/|oauth/|\\.well-known/).*)",
+      "destination": "/"
+    }
   ]
 }

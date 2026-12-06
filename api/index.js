@@ -32,7 +32,7 @@ __export(index_exports, {
   default: () => index_default
 });
 module.exports = __toCommonJS(index_exports);
-var import_express6 = __toESM(require("express"), 1);
+var import_express8 = __toESM(require("express"), 1);
 var import_cors = __toESM(require("cors"), 1);
 var import_helmet = __toESM(require("helmet"), 1);
 var import_cookie_parser = __toESM(require("cookie-parser"), 1);
@@ -140,53 +140,6 @@ recipeSchema.pre("save", function(next) {
 });
 var Recipe = models.Recipe || model("Recipe", recipeSchema);
 
-// server/lib/serialize.ts
-function serializeRecipe(doc) {
-  return {
-    _id: String(doc._id),
-    title: doc.title,
-    slug: doc.slug,
-    description: doc.description ?? void 0,
-    dateCooked: toISO(doc.dateCooked),
-    heroImage: doc.heroImage ?? void 0,
-    gallery: doc.gallery ?? [],
-    ingredients: doc.ingredients ?? [],
-    steps: doc.steps ?? [],
-    tags: doc.tags ?? [],
-    cuisine: doc.cuisine ?? void 0,
-    prepMinutes: doc.prepMinutes ?? void 0,
-    cookMinutes: doc.cookMinutes ?? void 0,
-    servings: doc.servings ?? void 0,
-    rating: doc.rating ?? void 0,
-    makeAgain: Boolean(doc.makeAgain),
-    notes: doc.notes ?? void 0,
-    sourceUrl: doc.sourceUrl ?? void 0,
-    recommendedBy: doc.recommendedBy ? { name: doc.recommendedBy.name, instagram: doc.recommendedBy.instagram ?? void 0 } : void 0,
-    cookedFor: doc.cookedFor ?? [],
-    createdBy: doc.createdBy,
-    createdAt: toISO(doc.createdAt),
-    updatedAt: toISO(doc.updatedAt)
-  };
-}
-function serializeSuggestion(doc) {
-  return {
-    _id: String(doc._id),
-    name: doc.name,
-    title: doc.title,
-    description: doc.description ?? void 0,
-    instagram: doc.instagram ?? void 0,
-    sourceUrl: doc.sourceUrl ?? void 0,
-    cooked: Boolean(doc.cooked),
-    createdAt: toISO(doc.createdAt),
-    updatedAt: toISO(doc.updatedAt)
-  };
-}
-function toISO(value) {
-  if (value instanceof Date) return value.toISOString();
-  if (typeof value === "string") return value;
-  return "";
-}
-
 // server/lib/validation.ts
 var import_zod = require("zod");
 var cloudImage = import_zod.z.object({
@@ -245,9 +198,9 @@ var import_jsonwebtoken = __toESM(require("jsonwebtoken"), 1);
 var COOKIE_NAME = "cb_session";
 var SEVEN_DAYS = 7 * 24 * 60 * 60;
 function getSecret() {
-  const secret = process.env.JWT_SECRET;
-  if (!secret) throw new Error("JWT_SECRET is not set.");
-  return secret;
+  const secret2 = process.env.JWT_SECRET;
+  if (!secret2) throw new Error("JWT_SECRET is not set.");
+  return secret2;
 }
 function isEditorEmail(email) {
   const list = (process.env.EDITOR_EMAILS ?? "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean);
@@ -337,71 +290,111 @@ async function destroyImage(publicId) {
     console.warn(`Cloudinary destroy failed for ${publicId}:`, err);
   }
 }
+async function uploadFromUrl(imageUrl) {
+  const parsed = new URL(imageUrl);
+  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+    throw new Error("Only http(s) image links can be added.");
+  }
+  ensureConfigured();
+  const result = await import_cloudinary.v2.uploader.upload(imageUrl, {
+    folder: UPLOAD_FOLDER,
+    resource_type: "image"
+  });
+  return {
+    url: result.secure_url,
+    publicId: result.public_id,
+    width: result.width,
+    height: result.height
+  };
+}
 
-// server/routes/recipes.ts
-var router = (0, import_express.Router)();
-var tagsRouter = (0, import_express.Router)();
-var SORTS = ["newest", "oldest", "rating", "title"];
+// server/lib/serialize.ts
+function serializeRecipe(doc) {
+  return {
+    _id: String(doc._id),
+    title: doc.title,
+    slug: doc.slug,
+    description: doc.description ?? void 0,
+    dateCooked: toISO(doc.dateCooked),
+    heroImage: doc.heroImage ?? void 0,
+    gallery: doc.gallery ?? [],
+    ingredients: doc.ingredients ?? [],
+    steps: doc.steps ?? [],
+    tags: doc.tags ?? [],
+    cuisine: doc.cuisine ?? void 0,
+    prepMinutes: doc.prepMinutes ?? void 0,
+    cookMinutes: doc.cookMinutes ?? void 0,
+    servings: doc.servings ?? void 0,
+    rating: doc.rating ?? void 0,
+    makeAgain: Boolean(doc.makeAgain),
+    notes: doc.notes ?? void 0,
+    sourceUrl: doc.sourceUrl ?? void 0,
+    recommendedBy: doc.recommendedBy ? { name: doc.recommendedBy.name, instagram: doc.recommendedBy.instagram ?? void 0 } : void 0,
+    cookedFor: doc.cookedFor ?? [],
+    createdBy: doc.createdBy,
+    createdAt: toISO(doc.createdAt),
+    updatedAt: toISO(doc.updatedAt)
+  };
+}
+function serializeSuggestion(doc) {
+  return {
+    _id: String(doc._id),
+    name: doc.name,
+    title: doc.title,
+    description: doc.description ?? void 0,
+    instagram: doc.instagram ?? void 0,
+    sourceUrl: doc.sourceUrl ?? void 0,
+    cooked: Boolean(doc.cooked),
+    createdAt: toISO(doc.createdAt),
+    updatedAt: toISO(doc.updatedAt)
+  };
+}
+function toISO(value) {
+  if (value instanceof Date) return value.toISOString();
+  if (typeof value === "string") return value;
+  return "";
+}
+
+// server/services/recipeService.ts
+var RecipeError = class extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+  status;
+};
+var RECIPE_SORTS = ["newest", "oldest", "rating", "title"];
 var SORT_SPEC = {
   newest: { dateCooked: -1 },
   oldest: { dateCooked: 1 },
   rating: { rating: -1, dateCooked: -1 },
   title: { title: 1 }
 };
-function parseListQuery(req) {
-  const q = req.query;
-  const search = typeof q.search === "string" ? q.search.trim() : "";
-  const tag = typeof q.tag === "string" ? q.tag.trim().toLowerCase() : "";
-  const sort = SORTS.includes(q.sort) ? q.sort : "newest";
-  const page = Math.max(1, Number(q.page) || 1);
-  const limit = Math.min(100, Math.max(1, Number(q.limit) || 24));
-  return { search, tag, sort, page, limit };
+async function listRecipes(opts) {
+  const filter = {};
+  if (opts.tag) filter.tags = opts.tag;
+  if (opts.search) filter.$text = { $search: opts.search };
+  const [docs, total] = await Promise.all([
+    Recipe.find(filter).sort(SORT_SPEC[opts.sort]).skip((opts.page - 1) * opts.limit).limit(opts.limit).lean(),
+    Recipe.countDocuments(filter)
+  ]);
+  return {
+    items: docs.map(serializeRecipe),
+    page: opts.page,
+    limit: opts.limit,
+    total,
+    hasMore: opts.page * opts.limit < total
+  };
 }
-router.get("/", async (req, res, next) => {
-  try {
-    const { search, tag, sort, page, limit } = parseListQuery(req);
-    const filter = {};
-    if (tag) filter.tags = tag;
-    if (search) filter.$text = { $search: search };
-    const sortSpec = SORT_SPEC[sort];
-    const [docs, total] = await Promise.all([
-      Recipe.find(filter).sort(sortSpec).skip((page - 1) * limit).limit(limit).lean(),
-      Recipe.countDocuments(filter)
-    ]);
-    const body = {
-      items: docs.map(serializeRecipe),
-      page,
-      limit,
-      total,
-      hasMore: page * limit < total
-    };
-    res.json(body);
-  } catch (err) {
-    next(err);
-  }
-});
-router.get("/:slug", async (req, res, next) => {
-  try {
-    const doc = await Recipe.findOne({ slug: req.params.slug }).lean();
-    if (!doc) {
-      res.status(404).json({ error: "Recipe not found." });
-      return;
-    }
-    res.json(serializeRecipe(doc));
-  } catch (err) {
-    next(err);
-  }
-});
-tagsRouter.get("/", async (_req, res, next) => {
-  try {
-    const raw = await Recipe.distinct("tags");
-    const tags = raw.filter((t) => typeof t === "string" && t.trim() !== "");
-    tags.sort((a, b) => a.localeCompare(b));
-    res.json(tags);
-  } catch (err) {
-    next(err);
-  }
-});
+async function getRecipeBySlug(slug) {
+  const doc = await Recipe.findOne({ slug }).lean();
+  return doc ? serializeRecipe(doc) : null;
+}
+async function listTags() {
+  const raw = await Recipe.distinct("tags");
+  const tags = raw.filter((t) => typeof t === "string" && t.trim() !== "");
+  return tags.sort((a, b) => a.localeCompare(b));
+}
 async function uniqueSlug(title, ignoreId) {
   const baseSlug = slugify(title) || "recipe";
   for (let attempt = 0; attempt < 6; attempt++) {
@@ -418,16 +411,12 @@ function cleanRecommendedBy(value) {
   return instagram ? { name, instagram } : { name };
 }
 function isSlugConflict(err) {
-  return err?.code === 11e3 && Boolean(err?.keyPattern?.slug);
+  const e = err;
+  return e?.code === 11e3 && Boolean(e?.keyPattern?.slug);
 }
-router.post("/", requireEditor, async (req, res, next) => {
-  const parsed = createRecipeSchema.safeParse(req.body);
-  if (!parsed.success) {
-    res.status(400).json({ error: "Please check the highlighted fields.", fields: zodFields(parsed.error) });
-    return;
-  }
+var SLUG_CONFLICT = "A recipe with a similar name already exists.";
+async function createRecipe(data, createdBy) {
   try {
-    const data = parsed.data;
     const slug = await uniqueSlug(data.title);
     const doc = await Recipe.create({
       ...data,
@@ -436,15 +425,101 @@ router.post("/", requireEditor, async (req, res, next) => {
       dateCooked: new Date(data.dateCooked),
       sourceUrl: data.sourceUrl || void 0,
       recommendedBy: cleanRecommendedBy(data.recommendedBy),
-      createdBy: currentEmail(req)
+      createdBy
     });
-    res.status(201).json(serializeRecipe(doc.toObject()));
+    return serializeRecipe(doc.toObject());
   } catch (err) {
-    if (isSlugConflict(err)) {
-      res.status(409).json({ error: "A recipe with a similar name already exists." });
+    if (isSlugConflict(err)) throw new RecipeError(409, SLUG_CONFLICT);
+    throw err;
+  }
+}
+async function updateRecipe(id, data) {
+  const existing = await Recipe.findById(id);
+  if (!existing) return null;
+  try {
+    if (data.title && data.title !== existing.title) {
+      existing.slug = await uniqueSlug(data.title, String(existing._id));
+    }
+    for (const [key, value] of Object.entries(data)) {
+      if (value === void 0) continue;
+      if (key === "dateCooked" && typeof value === "string") {
+        existing.set("dateCooked", new Date(value));
+      } else if (key === "tags" && Array.isArray(value)) {
+        existing.set("tags", normalizeTags(value));
+      } else if (key === "sourceUrl") {
+        existing.set("sourceUrl", value || void 0);
+      } else if (key === "recommendedBy") {
+        existing.set(
+          "recommendedBy",
+          cleanRecommendedBy(value)
+        );
+      } else {
+        existing.set(key, value);
+      }
+    }
+    await existing.save();
+    return serializeRecipe(existing.toObject());
+  } catch (err) {
+    if (isSlugConflict(err)) throw new RecipeError(409, SLUG_CONFLICT);
+    throw err;
+  }
+}
+
+// server/routes/recipes.ts
+var router = (0, import_express.Router)();
+var tagsRouter = (0, import_express.Router)();
+function parseListQuery(req) {
+  const q = req.query;
+  const search = typeof q.search === "string" ? q.search.trim() : "";
+  const tag = typeof q.tag === "string" ? q.tag.trim().toLowerCase() : "";
+  const sort = RECIPE_SORTS.includes(q.sort) ? q.sort : "newest";
+  const page = Math.max(1, Number(q.page) || 1);
+  const limit = Math.min(100, Math.max(1, Number(q.limit) || 24));
+  return { search, tag, sort, page, limit };
+}
+router.get("/", async (req, res, next) => {
+  try {
+    res.json(await listRecipes(parseListQuery(req)));
+  } catch (err) {
+    next(err);
+  }
+});
+router.get("/:slug", async (req, res, next) => {
+  try {
+    const recipe = await getRecipeBySlug(req.params.slug);
+    if (!recipe) {
+      res.status(404).json({ error: "Recipe not found." });
       return;
     }
+    res.json(recipe);
+  } catch (err) {
     next(err);
+  }
+});
+tagsRouter.get("/", async (_req, res, next) => {
+  try {
+    res.json(await listTags());
+  } catch (err) {
+    next(err);
+  }
+});
+function sendError(err, res, next) {
+  if (err instanceof RecipeError) {
+    res.status(err.status).json({ error: err.message });
+    return;
+  }
+  next(err);
+}
+router.post("/", requireEditor, async (req, res, next) => {
+  const parsed = createRecipeSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Please check the highlighted fields.", fields: zodFields(parsed.error) });
+    return;
+  }
+  try {
+    res.status(201).json(await createRecipe(parsed.data, currentEmail(req)));
+  } catch (err) {
+    sendError(err, res, next);
   }
 });
 router.patch("/:id", requireEditor, async (req, res, next) => {
@@ -454,36 +529,14 @@ router.patch("/:id", requireEditor, async (req, res, next) => {
     return;
   }
   try {
-    const existing = await Recipe.findById(req.params.id);
-    if (!existing) {
+    const recipe = await updateRecipe(req.params.id, parsed.data);
+    if (!recipe) {
       res.status(404).json({ error: "Recipe not found." });
       return;
     }
-    const data = parsed.data;
-    if (data.title && data.title !== existing.title) {
-      existing.slug = await uniqueSlug(data.title, String(existing._id));
-    }
-    for (const [key, value] of Object.entries(data)) {
-      if (key === "dateCooked" && typeof value === "string") {
-        existing.set("dateCooked", new Date(value));
-      } else if (key === "tags" && Array.isArray(value)) {
-        existing.set("tags", normalizeTags(value));
-      } else if (key === "sourceUrl") {
-        existing.set("sourceUrl", value || void 0);
-      } else if (key === "recommendedBy") {
-        existing.set("recommendedBy", cleanRecommendedBy(value));
-      } else {
-        existing.set(key, value);
-      }
-    }
-    await existing.save();
-    res.json(serializeRecipe(existing.toObject()));
+    res.json(recipe);
   } catch (err) {
-    if (isSlugConflict(err)) {
-      res.status(409).json({ error: "A recipe with a similar name already exists." });
-      return;
-    }
-    next(err);
+    sendError(err, res, next);
   }
 });
 router.delete("/:id", requireEditor, async (req, res, next) => {
@@ -730,8 +783,8 @@ function recipeJsonLd(recipe, opts) {
   return data;
 }
 function jsonLdScript(data) {
-  const json = JSON.stringify(data).replace(/</g, "\\u003c");
-  return `<script type="application/ld+json">${json}</script>`;
+  const json2 = JSON.stringify(data).replace(/</g, "\\u003c");
+  return `<script type="application/ld+json">${json2}</script>`;
 }
 
 // server/routes/og.ts
@@ -761,9 +814,9 @@ function loadShell() {
 
     <!-- Google Identity Services (used by the editor sign-in flow) -->
     <script src="https://accounts.google.com/gsi/client" async defer></script>
-    <script type="module" crossorigin src="/assets/index-DIrCkgiA.js"></script>
-    <link rel="modulepreload" crossorigin href="/assets/react-Dq2joMLN.js">
-    <link rel="modulepreload" crossorigin href="/assets/query-DfxYOEtx.js">
+    <script type="module" crossorigin src="/assets/index-BaffGD3u.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/react-MIL8c0rn.js">
+    <link rel="modulepreload" crossorigin href="/assets/query-mRMjRtro.js">
     <link rel="stylesheet" crossorigin href="/assets/index-DptxTkIr.css">
   </head>
   <body>
@@ -863,8 +916,474 @@ ogRouter.get("/recipe/:slug", async (req, res, next) => {
   }
 });
 
+// server/routes/mcp.ts
+var import_express6 = require("express");
+var import_streamableHttp = require("@modelcontextprotocol/sdk/server/streamableHttp.js");
+
+// server/lib/mcpServer.ts
+var import_mcp = require("@modelcontextprotocol/sdk/server/mcp.js");
+var import_zod2 = require("zod");
+var TIMEZONE = "America/New_York";
+function todayYmd() {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: TIMEZONE }).format(/* @__PURE__ */ new Date());
+}
+var json = (data) => ({
+  content: [{ type: "text", text: JSON.stringify(data, null, 2) }]
+});
+var refuse = (message, fields) => ({
+  ...json(fields ? { error: message, fields } : { error: message }),
+  isError: true
+});
+var recipeFields = {
+  title: import_zod2.z.string().describe("Recipe name, as the cooks would title it."),
+  description: import_zod2.z.string().max(280).optional().describe("One-line teaser shown under the title."),
+  dateCooked: import_zod2.z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe("YYYY-MM-DD the dish was cooked. Defaults to today."),
+  ingredients: import_zod2.z.array(import_zod2.z.string()).optional().describe('One ingredient per item, amount first, e.g. "2 cups chicken broth".'),
+  steps: import_zod2.z.array(import_zod2.z.string()).optional().describe("One step per item, in order, no numbering."),
+  tags: import_zod2.z.array(import_zod2.z.string()).max(20).optional().describe("Lowercase tags. Reuse existing ones from list_tags (e.g. 'pita', not 'pitas')."),
+  cuisine: import_zod2.z.string().max(60).optional(),
+  prepMinutes: import_zod2.z.number().int().min(0).optional(),
+  cookMinutes: import_zod2.z.number().int().min(0).optional(),
+  servings: import_zod2.z.number().int().min(0).optional(),
+  rating: import_zod2.z.number().int().min(1).max(5).optional().describe("The cooks' own 1-5 rating."),
+  makeAgain: import_zod2.z.boolean().optional().describe(`"We'd make this again" heart.`),
+  notes: import_zod2.z.string().max(4e3).optional().describe("Their tweaks and commentary, in their words."),
+  sourceUrl: import_zod2.z.string().optional().describe("Link to the original recipe, if adapted."),
+  recommendedByName: import_zod2.z.string().optional().describe("Who recommended it."),
+  recommendedByInstagram: import_zod2.z.string().optional().describe("Their Instagram handle, without @."),
+  cookedFor: import_zod2.z.array(import_zod2.z.string()).optional().describe("Names of the people they cooked for.")
+};
+function toBody(input) {
+  const { recommendedByName, recommendedByInstagram, ...rest } = input;
+  const body = {};
+  for (const [k, v] of Object.entries(rest)) if (v !== void 0) body[k] = v;
+  if (recommendedByName !== void 0) {
+    body.recommendedBy = recommendedByName.trim() ? { name: recommendedByName, instagram: recommendedByInstagram ?? "" } : void 0;
+  }
+  return body;
+}
+function summary(r, origin) {
+  return {
+    slug: r.slug,
+    title: r.title,
+    url: `${origin}/recipe/${r.slug}`,
+    dateCooked: r.dateCooked.slice(0, 10),
+    tags: r.tags,
+    hasPhoto: Boolean(r.heroImage)
+  };
+}
+function createMcpServer(editorEmail2, origin) {
+  const server = new import_mcp.McpServer({ name: "cookbook", version: "1.0.0" });
+  const who = `You are acting for ${editorEmail2}. Today is ${todayYmd()}.`;
+  server.registerTool(
+    "list_tags",
+    {
+      title: "List tags",
+      description: `Every tag used in ${SITE_NAME}. Check this before tagging a recipe and reuse an existing tag instead of a near-duplicate.`,
+      inputSchema: {},
+      annotations: { readOnlyHint: true }
+    },
+    async () => json(await listTags())
+  );
+  server.registerTool(
+    "list_recipes",
+    {
+      title: "List or search recipes",
+      description: "Recipes in the cookbook, newest cooked first: slug, title, link, date cooked, tags, whether it has a photo. Search matches title, description, tags and ingredients. Use it to check whether a recipe already exists before creating one.",
+      inputSchema: {
+        search: import_zod2.z.string().optional(),
+        tag: import_zod2.z.string().optional(),
+        limit: import_zod2.z.number().int().min(1).max(100).optional().describe("Default 50.")
+      },
+      annotations: { readOnlyHint: true }
+    },
+    async ({ search, tag, limit }) => {
+      const list = await listRecipes({
+        search: search?.trim() ?? "",
+        tag: tag?.trim().toLowerCase() ?? "",
+        sort: "newest",
+        page: 1,
+        limit: limit ?? 50
+      });
+      return json({ total: list.total, recipes: list.items.map((r) => summary(r, origin)) });
+    }
+  );
+  server.registerTool(
+    "get_recipe",
+    {
+      title: "Get a recipe",
+      description: "One recipe in full, by its slug (from list_recipes).",
+      inputSchema: { slug: import_zod2.z.string() },
+      annotations: { readOnlyHint: true }
+    },
+    async ({ slug }) => {
+      const recipe = await getRecipeBySlug(slug);
+      return recipe ? json({ ...recipe, url: `${origin}/recipe/${slug}` }) : refuse("No recipe with that slug.");
+    }
+  );
+  server.registerTool(
+    "create_recipe",
+    {
+      title: "Add a recipe",
+      description: `Add a recipe to ${SITE_NAME}. It goes live on the public site right away. Before calling: check list_recipes for a duplicate and list_tags for tags to reuse, then show the cooks the full recipe (title, ingredients, steps, tags, notes) and get their OK. Keep their own wording for notes. ${who} Returns the new recipe's link; photos can be added with add_photo (a public image link) or on the site's edit page.`,
+      inputSchema: recipeFields
+    },
+    async (input) => {
+      const parsed = createRecipeSchema.safeParse({ dateCooked: todayYmd(), ...toBody(input) });
+      if (!parsed.success) return refuse("Some fields need fixing.", zodFields(parsed.error));
+      try {
+        const recipe = await createRecipe(parsed.data, editorEmail2);
+        return json({ created: summary(recipe, origin) });
+      } catch (err) {
+        if (err instanceof RecipeError) return refuse(err.message);
+        throw err;
+      }
+    }
+  );
+  server.registerTool(
+    "update_recipe",
+    {
+      title: "Edit a recipe",
+      description: `Change an existing recipe by slug. Send only the fields that change; a list field (ingredients, steps, tags, cookedFor) replaces the whole list, so send the full new list. Retitling changes the slug and link. Confirm the change with the cooks first. ${who}`,
+      inputSchema: { slug: import_zod2.z.string(), ...recipeFieldsPartial() }
+    },
+    async ({ slug, ...input }) => {
+      const existing = await Recipe.findOne({ slug }).select("_id").lean();
+      if (!existing) return refuse("No recipe with that slug.");
+      const parsed = updateRecipeSchema.safeParse(toBody(input));
+      if (!parsed.success) return refuse("Some fields need fixing.", zodFields(parsed.error));
+      try {
+        const recipe = await updateRecipe(String(existing._id), parsed.data);
+        return recipe ? json({ updated: summary(recipe, origin) }) : refuse("No recipe with that slug.");
+      } catch (err) {
+        if (err instanceof RecipeError) return refuse(err.message);
+        throw err;
+      }
+    }
+  );
+  server.registerTool(
+    "add_photo",
+    {
+      title: "Add a photo",
+      description: "Add a photo to a recipe from a public image link (https). It becomes the main photo if the recipe has none or makeHero is true; otherwise it joins the gallery (up to 12). Photos attached in this chat can't be sent here: ask the cooks to add those on the recipe's edit page.",
+      inputSchema: {
+        slug: import_zod2.z.string(),
+        imageUrl: import_zod2.z.string().url(),
+        makeHero: import_zod2.z.boolean().optional()
+      }
+    },
+    async ({ slug, imageUrl, makeHero }) => addPhoto(slug, imageUrl, Boolean(makeHero), origin)
+  );
+  return server;
+}
+function recipeFieldsPartial() {
+  return { ...recipeFields, title: recipeFields.title.optional() };
+}
+async function addPhoto(slug, imageUrl, makeHero, origin) {
+  const doc = await Recipe.findOne({ slug }).select({ _id: 1, heroImage: 1, gallery: 1 }).lean();
+  if (!doc) return refuse("No recipe with that slug.");
+  const gallery = doc.gallery ?? [];
+  const hero = doc.heroImage;
+  const toHero = makeHero || !hero;
+  if (!toHero && gallery.length >= 12) return refuse("That recipe already has 12 gallery photos.");
+  let image;
+  try {
+    image = await uploadFromUrl(imageUrl);
+  } catch (err) {
+    return refuse(`Couldn't fetch that image: ${err instanceof Error ? err.message : "unknown error"}`);
+  }
+  const update = toHero ? { heroImage: image, gallery: hero ? [hero, ...gallery].slice(0, 12) : gallery } : { gallery: [...gallery, image] };
+  const recipe = await updateRecipe(String(doc._id), update);
+  return recipe ? json({ added: toHero ? "main photo" : "gallery photo", recipe: summary(recipe, origin) }) : refuse("No recipe with that slug.");
+}
+
+// server/lib/mcpOAuth.ts
+var import_node_crypto = require("node:crypto");
+var import_jsonwebtoken2 = __toESM(require("jsonwebtoken"), 1);
+var AUDIENCE = "cookbook-mcp";
+var CONSENT_TTL_SEC = 10 * 60;
+var CODE_TTL_SEC = 5 * 60;
+var TOKEN_TTL_SEC = 30 * 24 * 60 * 60;
+function secret() {
+  const s = process.env.JWT_SECRET;
+  if (!s) throw new Error("JWT_SECRET is not set.");
+  return s;
+}
+function sign(typ, claims, ttlSec) {
+  return import_jsonwebtoken2.default.sign({ ...claims, typ }, secret(), { audience: AUDIENCE, expiresIn: ttlSec });
+}
+function verify(token, typ) {
+  if (!token) return null;
+  try {
+    const claims = import_jsonwebtoken2.default.verify(token, secret(), { audience: AUDIENCE });
+    if (claims.typ !== typ || typeof claims.sub !== "string") return null;
+    return claims;
+  } catch {
+    return null;
+  }
+}
+function b64url(buf) {
+  return buf.toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function baseUrl(req) {
+  const envUrl = process.env.PUBLIC_BASE_URL;
+  if (envUrl) return envUrl.replace(/\/$/, "");
+  return `${req.protocol}://${req.get("host")}`;
+}
+var DEFAULT_ORIGINS = ["https://claude.ai", "https://claude.com"];
+var LOOPBACK_HOSTS = /* @__PURE__ */ new Set(["localhost", "127.0.0.1", "[::1]"]);
+function extraOrigins() {
+  return (process.env.MCP_REDIRECT_ORIGINS ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+}
+function isAllowedRedirect(uri) {
+  let url;
+  try {
+    url = new URL(uri);
+  } catch {
+    return false;
+  }
+  if (url.protocol === "http:" && LOOPBACK_HOSTS.has(url.hostname)) return true;
+  return url.protocol === "https:" && [...DEFAULT_ORIGINS, ...extraOrigins()].includes(url.origin);
+}
+function formActionSources() {
+  return ["'self'", ...DEFAULT_ORIGINS, ...extraOrigins(), "http://localhost:*", "http://127.0.0.1:*"].join(
+    " "
+  );
+}
+function newClientId() {
+  return `mcp_${b64url((0, import_node_crypto.randomBytes)(12))}`;
+}
+function signConsent(email, params) {
+  return sign("consent", { sub: email, ...params }, CONSENT_TTL_SEC);
+}
+function verifyConsent(token, email) {
+  const c = verify(token, "consent");
+  if (!c || c.sub !== email || !c.redirectUri || !c.codeChallenge) return null;
+  return { redirectUri: c.redirectUri, state: c.state ?? "", codeChallenge: c.codeChallenge };
+}
+function createAuthCode(email, redirectUri, codeChallenge) {
+  return sign("code", { sub: email, redirectUri, codeChallenge }, CODE_TTL_SEC);
+}
+function pkceMatches(verifier, challenge) {
+  if (!verifier || !challenge) return false;
+  return b64url((0, import_node_crypto.createHash)("sha256").update(verifier).digest()) === challenge;
+}
+function issueTokens(email) {
+  return {
+    access_token: sign("access", { sub: email, scope: "mcp" }, TOKEN_TTL_SEC),
+    refresh_token: sign("refresh", { sub: email, scope: "mcp" }, TOKEN_TTL_SEC),
+    token_type: "Bearer",
+    expires_in: TOKEN_TTL_SEC,
+    scope: "mcp"
+  };
+}
+function exchangeCode(params) {
+  const c = verify(params.code, "code");
+  if (!c || !isEditorEmail(c.sub)) return null;
+  if (params.redirectUri !== c.redirectUri) return null;
+  if (!pkceMatches(params.codeVerifier, c.codeChallenge ?? "")) return null;
+  return issueTokens(c.sub);
+}
+function refreshTokens(refreshToken) {
+  const c = verify(refreshToken, "refresh");
+  return c && isEditorEmail(c.sub) ? issueTokens(c.sub) : null;
+}
+function bearerEditor(token) {
+  const c = verify(token, "access");
+  return c && isEditorEmail(c.sub) ? c.sub : null;
+}
+
+// server/routes/mcp.ts
+var router5 = (0, import_express6.Router)();
+async function handle(req, res) {
+  const header = req.headers.authorization ?? "";
+  const email = bearerEditor(header.startsWith("Bearer ") ? header.slice(7) : "");
+  if (!email) {
+    res.setHeader(
+      "WWW-Authenticate",
+      `Bearer resource_metadata="${baseUrl(req)}/.well-known/oauth-protected-resource"`
+    );
+    res.status(401).json({ jsonrpc: "2.0", error: { code: -32001, message: "Unauthorized" }, id: null });
+    return;
+  }
+  const server = createMcpServer(email, baseUrl(req));
+  const transport = new import_streamableHttp.StreamableHTTPServerTransport({ sessionIdGenerator: void 0 });
+  res.on("close", () => {
+    void transport.close();
+    void server.close();
+  });
+  await server.connect(transport);
+  await transport.handleRequest(req, res, req.body);
+}
+router5.post("/", (req, res, next) => {
+  handle(req, res).catch(next);
+});
+router5.all("/", (_req, res) => {
+  res.status(405).json({ jsonrpc: "2.0", error: { code: -32e3, message: "Method not allowed" }, id: null });
+});
+var mcp_default = router5;
+
+// server/routes/mcpOAuth.ts
+var import_express7 = require("express");
+var import_express_rate_limit3 = __toESM(require("express-rate-limit"), 1);
+var router6 = (0, import_express7.Router)();
+var limiter = (0, import_express_rate_limit3.default)({
+  windowMs: 15 * 60 * 1e3,
+  max: 60,
+  standardHeaders: true,
+  legacyHeaders: false
+});
+function editorEmail(req) {
+  const user = readSession(req);
+  return user && user.role === "editor" && isEditorEmail(user.email) ? user.email : null;
+}
+router6.post("/register", limiter, (req, res) => {
+  const body = req.body ?? {};
+  res.status(201).json({
+    client_id: newClientId(),
+    client_id_issued_at: Math.floor(Date.now() / 1e3),
+    token_endpoint_auth_method: "none",
+    grant_types: ["authorization_code", "refresh_token"],
+    response_types: ["code"],
+    redirect_uris: Array.isArray(body.redirect_uris) ? body.redirect_uris : [],
+    client_name: typeof body.client_name === "string" ? body.client_name : "MCP Client",
+    scope: "mcp"
+  });
+});
+var escapeHtml2 = (s) => s.replace(
+  /[&<>"']/g,
+  (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]
+);
+var PAGE_STYLE = `body{margin:0;min-height:100vh;display:grid;place-items:center;background:#F4EBD9;color:#22293A;font:16px/1.5 system-ui,sans-serif;padding:16px}
+.card{max-width:420px;width:100%;background:#FFFDF8;border:1px solid #E3D9C2;border-radius:14px;padding:24px;box-shadow:0 8px 24px rgba(34,41,58,.08)}
+h1{font:600 22px/1.3 Georgia,serif;color:#1C2E50;margin:0 0 8px}p{color:#707788;margin:0 0 16px}
+.row{display:flex;gap:12px}button{flex:1;border:0;border-radius:999px;padding:10px 14px;font-weight:600;font-size:15px;cursor:pointer}
+.allow{background:#1C2E50;color:#FFFDF8}.deny{background:#E3D9C2;color:#22293A}`;
+function htmlPage(title, body) {
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${escapeHtml2(title)}</title><style>${PAGE_STYLE}</style></head>
+<body><div class="card">${body}</div></body></html>`;
+}
+function consentPage(email, host, consent) {
+  return htmlPage(
+    "Connect Claude",
+    `<form method="post" action="/oauth/mcp/authorize">
+<h1>Connect Claude to ${escapeHtml2(SITE_NAME)}?</h1>
+<p>Signed in as <strong>${escapeHtml2(email)}</strong>. Claude (${escapeHtml2(host)}) will be able to read the cookbook and add and edit recipes and photos as you. It can't delete recipes.</p>
+<input type="hidden" name="consent" value="${escapeHtml2(consent)}">
+<div class="row"><button class="deny" name="decision" value="deny">Cancel</button>
+<button class="allow" name="decision" value="allow" autofocus>Allow</button></div>
+</form>`
+  );
+}
+router6.get("/authorize", (req, res) => {
+  const redirectUri = String(req.query.redirect_uri ?? "");
+  const codeChallenge = typeof req.query.code_challenge === "string" ? req.query.code_challenge : "";
+  if (!isAllowedRedirect(redirectUri)) {
+    res.status(400).json({ error: "invalid_request", error_description: "redirect_uri not allowed" });
+    return;
+  }
+  if (!codeChallenge || req.query.code_challenge_method !== "S256") {
+    res.status(400).json({ error: "invalid_request", error_description: "PKCE (S256) is required" });
+    return;
+  }
+  const user = readSession(req);
+  if (!user) {
+    res.redirect(`/admin?next=${encodeURIComponent(req.originalUrl)}`);
+    return;
+  }
+  const email = editorEmail(req);
+  if (!email) {
+    res.status(403).type("html").send(
+      htmlPage(
+        "Editors only",
+        `<h1>Only Tyler and Sarah can connect Claude</h1><p>You're signed in as <strong>${escapeHtml2(user.email)}</strong>, which can browse the cookbook but not edit it.</p>`
+      )
+    );
+    return;
+  }
+  const consent = signConsent(email, {
+    redirectUri,
+    state: typeof req.query.state === "string" ? req.query.state : "",
+    codeChallenge
+  });
+  res.setHeader(
+    "Content-Security-Policy",
+    `default-src 'none'; style-src 'unsafe-inline'; form-action ${formActionSources()}; frame-ancestors 'none'`
+  );
+  res.type("html").send(consentPage(email, new URL(redirectUri).host, consent));
+});
+router6.post("/authorize", (req, res) => {
+  const email = editorEmail(req);
+  if (!email) {
+    res.status(401).json({ error: "Not signed in as an editor." });
+    return;
+  }
+  const params = verifyConsent(String(req.body?.consent ?? ""), email);
+  if (!params || !isAllowedRedirect(params.redirectUri)) {
+    res.status(400).json({ error: "invalid_request", error_description: "Consent expired; try again" });
+    return;
+  }
+  const url = new URL(params.redirectUri);
+  if (params.state) url.searchParams.set("state", params.state);
+  if (req.body?.decision !== "allow") {
+    url.searchParams.set("error", "access_denied");
+  } else {
+    url.searchParams.set("code", createAuthCode(email, params.redirectUri, params.codeChallenge));
+  }
+  res.redirect(303, url.toString());
+});
+router6.post("/token", limiter, (req, res) => {
+  const grant = req.body?.grant_type;
+  if (grant !== "authorization_code" && grant !== "refresh_token") {
+    res.status(400).json({ error: "unsupported_grant_type" });
+    return;
+  }
+  const result = grant === "refresh_token" ? refreshTokens(String(req.body?.refresh_token ?? "")) : exchangeCode({
+    code: String(req.body?.code ?? ""),
+    codeVerifier: String(req.body?.code_verifier ?? ""),
+    redirectUri: String(req.body?.redirect_uri ?? "")
+  });
+  if (!result) {
+    res.status(400).json({ error: "invalid_grant" });
+    return;
+  }
+  res.set("Cache-Control", "no-store").json(result);
+});
+function mountMcpDiscovery(app2) {
+  const resourceMeta = (req, res) => {
+    const base2 = baseUrl(req);
+    res.json({
+      resource: `${base2}/api/mcp`,
+      authorization_servers: [base2],
+      scopes_supported: ["mcp"],
+      resource_name: `${SITE_NAME} MCP`
+    });
+  };
+  app2.get("/.well-known/oauth-protected-resource", resourceMeta);
+  app2.get("/.well-known/oauth-protected-resource/api/mcp", resourceMeta);
+  const authServerMeta = (req, res) => {
+    const base2 = baseUrl(req);
+    res.json({
+      issuer: base2,
+      authorization_endpoint: `${base2}/oauth/mcp/authorize`,
+      token_endpoint: `${base2}/oauth/mcp/token`,
+      registration_endpoint: `${base2}/oauth/mcp/register`,
+      scopes_supported: ["mcp"],
+      response_types_supported: ["code"],
+      grant_types_supported: ["authorization_code", "refresh_token"],
+      token_endpoint_auth_methods_supported: ["none"],
+      code_challenge_methods_supported: ["S256"]
+    });
+  };
+  app2.get("/.well-known/oauth-authorization-server", authServerMeta);
+  app2.get("/.well-known/oauth-authorization-server/api/mcp", authServerMeta);
+}
+var mcpOAuth_default = router6;
+
 // server/index.ts
-var app = (0, import_express6.default)();
+var app = (0, import_express8.default)();
 app.set("trust proxy", 1);
 var CLIENT_ORIGIN = process.env.CLIENT_ORIGIN ?? "http://localhost:5173";
 app.use((0, import_helmet.default)({ contentSecurityPolicy: false }));
@@ -874,9 +1393,10 @@ app.use(
     credentials: true
   })
 );
-app.use(import_express6.default.json({ limit: "1mb" }));
+app.use(import_express8.default.json({ limit: "1mb" }));
+app.use(import_express8.default.urlencoded({ extended: false, limit: "64kb" }));
 app.use((0, import_cookie_parser.default)());
-var DB_EXEMPT = ["/api/health", "/api/auth"];
+var DB_EXEMPT = ["/api/health", "/api/auth", "/oauth", "/.well-known"];
 app.use(async (req, res, next) => {
   if (DB_EXEMPT.some((p) => req.path.startsWith(p))) return next();
   try {
@@ -902,6 +1422,9 @@ app.use("/api/tags", tagsRouter);
 app.use("/api/auth", auth_default);
 app.use("/api/uploads", uploads_default);
 app.use("/api/suggestions", suggestions_default);
+app.use("/api/mcp", mcp_default);
+app.use("/oauth/mcp", mcpOAuth_default);
+mountMcpDiscovery(app);
 app.use(ogRouter);
 app.use("/api", (_req, res) => {
   res.status(404).json({ error: "Not found." });

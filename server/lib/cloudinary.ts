@@ -1,5 +1,5 @@
 import { v2 as cloudinary } from "cloudinary";
-import type { CloudinarySignResponse } from "@shared/types";
+import type { CloudImage, CloudinarySignResponse } from "@shared/types";
 
 let configured = false;
 
@@ -48,4 +48,27 @@ export async function destroyImage(publicId: string): Promise<void> {
     // Don't fail the whole delete if one asset is already gone.
     console.warn(`Cloudinary destroy failed for ${publicId}:`, err);
   }
+}
+
+/**
+ * Have Cloudinary fetch a public image URL into the recipes folder (the
+ * connector's add_photo). Cloudinary does the download, so nothing large
+ * passes through the function; non-images are rejected by resource_type.
+ */
+export async function uploadFromUrl(imageUrl: string): Promise<CloudImage> {
+  const parsed = new URL(imageUrl);
+  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+    throw new Error("Only http(s) image links can be added.");
+  }
+  ensureConfigured();
+  const result = await cloudinary.uploader.upload(imageUrl, {
+    folder: UPLOAD_FOLDER,
+    resource_type: "image",
+  });
+  return {
+    url: result.secure_url,
+    publicId: result.public_id,
+    width: result.width,
+    height: result.height,
+  };
 }

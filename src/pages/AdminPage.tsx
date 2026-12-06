@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import type { Suggestion } from "@shared/types";
 import {
@@ -23,19 +23,33 @@ import { EmptyState } from "../components/EmptyState";
 export function AdminPage() {
   const { user, isEditor, isLoading } = useAuth();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const next = connectorReturnPath(params.get("next"));
 
   // A signed-in viewer (not an allowlisted editor) has no business here.
   useEffect(() => {
     if (!isLoading && user && !isEditor) navigate("/", { replace: true });
   }, [isLoading, user, isEditor, navigate]);
 
-  if (isLoading) {
+  // Connecting Claude sends a signed-out editor here first; once signed in,
+  // go back to the server-rendered consent page (a full page load, not a route).
+  useEffect(() => {
+    if (!isLoading && isEditor && next) window.location.replace(next);
+  }, [isLoading, isEditor, next]);
+
+  if (isLoading || (isEditor && next)) {
     return <p className="py-10 text-center font-hand text-2xl text-muted">one sec…</p>;
   }
 
   if (!isEditor) return <AdminSignIn />;
 
   return <SuggestionsDashboard />;
+}
+
+/** Only the connector's own consent page may be a post-sign-in destination,
+ *  so /admin?next= can't bounce an editor to another site. */
+function connectorReturnPath(next: string | null): string | null {
+  return next && next.startsWith("/oauth/mcp/authorize?") ? next : null;
 }
 
 const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;

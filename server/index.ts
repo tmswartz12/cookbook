@@ -8,6 +8,8 @@ import authRouter from "./routes/auth";
 import uploadsRouter from "./routes/uploads";
 import suggestionsRouter from "./routes/suggestions";
 import { ogRouter } from "./routes/og";
+import mcpRouter from "./routes/mcp";
+import mcpOAuthRouter, { mountMcpDiscovery } from "./routes/mcpOAuth";
 
 const app = express();
 
@@ -29,12 +31,14 @@ app.use(
   }),
 );
 app.use(express.json({ limit: "1mb" }));
+// The connector's OAuth token call is form-encoded (RFC 6749), not JSON.
+app.use(express.urlencoded({ extended: false, limit: "64kb" }));
 app.use(cookieParser());
 
 // Ensure a (cached) DB connection before handlers that need it. The health
 // check (reports status itself) and the auth routes (cookie/token only, no DB)
 // are exempt so they keep working even if Atlas is briefly unreachable.
-const DB_EXEMPT = ["/api/health", "/api/auth"];
+const DB_EXEMPT = ["/api/health", "/api/auth", "/oauth", "/.well-known"];
 app.use(async (req, res, next) => {
   if (DB_EXEMPT.some((p) => req.path.startsWith(p))) return next();
   try {
@@ -62,6 +66,11 @@ app.use("/api/tags", tagsRouter);
 app.use("/api/auth", authRouter);
 app.use("/api/uploads", uploadsRouter);
 app.use("/api/suggestions", suggestionsRouter);
+
+// Claude connector: MCP endpoint, its OAuth endpoints and the root discovery docs.
+app.use("/api/mcp", mcpRouter);
+app.use("/oauth/mcp", mcpOAuthRouter);
+mountMcpDiscovery(app);
 
 // Server-rendered <head> for /recipe/:slug so shared links unfurl with the
 // recipe's photo + title. vercel.json rewrites that path to this function;

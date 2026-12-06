@@ -797,12 +797,27 @@ function loadShell() {
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
       content="Tyler & Sarah's cookbook \u2014 recipes we cook, with photos. Browse freely."
     />
     <title>Tyler & Sarah's Cookbook</title>
+
+    <!-- Link previews for the home page. Recipe pages replace these server-side
+         (server/routes/og.ts). og:image must be an absolute URL. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Tyler &amp; Sarah's Cookbook" />
+    <meta property="og:title" content="Tyler &amp; Sarah's Cookbook" />
+    <meta property="og:description" content="Recipes we cook, with photos. Starring Benny." />
+    <meta property="og:url" content="https://cookbook-prod-phi.vercel.app/" />
+    <meta property="og:image" content="https://cookbook-prod-phi.vercel.app/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Tyler, Sarah and Benny the dog in chef's hats" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://cookbook-prod-phi.vercel.app/og.png" />
 
     <!-- Fonts: Fraunces (display), DM Sans (body/UI), Caveat (handwritten accent) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -814,10 +829,10 @@ function loadShell() {
 
     <!-- Google Identity Services (used by the editor sign-in flow) -->
     <script src="https://accounts.google.com/gsi/client" async defer></script>
-    <script type="module" crossorigin src="/assets/index-CZNnQt3D.js"></script>
-    <link rel="modulepreload" crossorigin href="/assets/react-MIL8c0rn.js">
-    <link rel="modulepreload" crossorigin href="/assets/query-mRMjRtro.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-iC4aYqYY.css">
+    <script type="module" crossorigin src="/assets/index-DzDtsomx.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/react-BPVL5nM5.js">
+    <link rel="modulepreload" crossorigin href="/assets/query-KSKm1GDn.js">
+    <link rel="stylesheet" crossorigin href="/assets/index-CXPVKNMC.css">
   </head>
   <body>
     <div id="root"></div>
@@ -865,7 +880,7 @@ function metaTags(opts) {
   return lines.join("\n    ");
 }
 function injectHead(shell, tags) {
-  return shell.replace(/<title>[\s\S]*?<\/title>\s*/i, "").replace(/<meta\s+name="description"[\s\S]*?\/>\s*/i, "").replace(/<\/head>/i, `    ${tags}
+  return shell.replace(/<title>[\s\S]*?<\/title>\s*/i, "").replace(/<meta\s+name="description"[\s\S]*?\/>\s*/i, "").replace(/<!-- Link previews[\s\S]*?-->\s*/i, "").replace(/<meta\s+(?:property="og:|name="twitter:)[^>]*\/>\s*/gi, "").replace(/<\/head>/i, `    ${tags}
   </head>`);
 }
 ogRouter.get("/recipe/:slug", async (req, res, next) => {
@@ -887,6 +902,7 @@ ogRouter.get("/recipe/:slug", async (req, res, next) => {
           siteName: SITE_NAME,
           cloudName: process.env.CLOUDINARY_CLOUD_NAME
         });
+        if (!share.imageUrl) share.imageUrl = `${origin}/og.png`;
         const schema = recipeJsonLd(recipe, {
           url: share.url,
           siteName: SITE_NAME,
@@ -899,7 +915,7 @@ ogRouter.get("/recipe/:slug", async (req, res, next) => {
           title: SITE_NAME,
           description: "Recipes we cook, with photos.",
           url: `${origin}/recipe/${req.params.slug}`,
-          imageUrl: ""
+          imageUrl: `${origin}/og.png`
         });
       }
     } catch {
@@ -907,7 +923,7 @@ ogRouter.get("/recipe/:slug", async (req, res, next) => {
         title: SITE_NAME,
         description: "Recipes we cook, with photos.",
         url: `${origin}/recipe/${req.params.slug}`,
-        imageUrl: ""
+        imageUrl: `${origin}/og.png`
       });
     }
     res.status(200).set("Content-Type", "text/html; charset=utf-8").set("Cache-Control", "public, max-age=0, s-maxage=300, stale-while-revalidate=86400").send(injectHead(shell, tags));

@@ -83,6 +83,10 @@ function injectHead(shell: string, tags: string): string {
   return shell
     .replace(/<title>[\s\S]*?<\/title>\s*/i, "")
     .replace(/<meta\s+name="description"[\s\S]*?\/>\s*/i, "")
+    // The shell carries the home page's link-preview tags; drop them so a
+    // recipe page has only its own.
+    .replace(/<!-- Link previews[\s\S]*?-->\s*/i, "")
+    .replace(/<meta\s+(?:property="og:|name="twitter:)[^>]*\/>\s*/gi, "")
     .replace(/<\/head>/i, `    ${tags}\n  </head>`);
 }
 
@@ -110,6 +114,8 @@ ogRouter.get("/recipe/:slug", async (req, res, next) => {
           siteName: SITE_NAME,
           cloudName: process.env.CLOUDINARY_CLOUD_NAME,
         });
+        // No photo yet: use the site's own card so the preview isn't bare.
+        if (!share.imageUrl) share.imageUrl = `${origin}/og.png`;
         const schema = recipeJsonLd(recipe, {
           url: share.url,
           siteName: SITE_NAME,
@@ -122,7 +128,7 @@ ogRouter.get("/recipe/:slug", async (req, res, next) => {
           title: SITE_NAME,
           description: "Recipes we cook, with photos.",
           url: `${origin}/recipe/${req.params.slug}`,
-          imageUrl: "",
+          imageUrl: `${origin}/og.png`,
         });
       }
     } catch {
@@ -131,7 +137,7 @@ ogRouter.get("/recipe/:slug", async (req, res, next) => {
         title: SITE_NAME,
         description: "Recipes we cook, with photos.",
         url: `${origin}/recipe/${req.params.slug}`,
-        imageUrl: "",
+        imageUrl: `${origin}/og.png`,
       });
     }
 

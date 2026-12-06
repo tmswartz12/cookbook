@@ -108,17 +108,16 @@ export function PlateControls({ plate, ingredients }: { plate: Plate; ingredient
             ))}
           </div>
         )}
+        <button
+          type="button"
+          onClick={() => setOpen((o) => !o)}
+          aria-expanded={open}
+          className="ml-auto inline-flex items-center gap-1 whitespace-nowrap text-sm font-extrabold text-tile underline decoration-2 underline-offset-2"
+        >
+          {open ? "Hide the math" : "See the math"}
+          <Icon name="chevronDown" className={`h-4 w-4 transition ${open ? "rotate-180" : ""}`} />
+        </button>
       </div>
-
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        aria-expanded={open}
-        className="inline-flex items-center gap-1 text-sm font-extrabold text-tile underline decoration-2 underline-offset-2"
-      >
-        {open ? "Hide the math" : "See the math"}
-        <Icon name="chevronDown" className={`h-4 w-4 transition ${open ? "rotate-180" : ""}`} />
-      </button>
       {open && <LineMath plate={plate} ingredients={ingredients} />}
     </div>
   );

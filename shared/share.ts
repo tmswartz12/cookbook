@@ -10,7 +10,7 @@ export const OG_IMAGE = "f_jpg,q_auto,c_fill,w_1200,h_630,g_auto";
 /** Our logo badge, uploaded to Cloudinary under this public_id by the server
  *  (server/lib/cloudinary.ts ensureBrandBadge) from public/og-badge.png. Bump
  *  the version suffix whenever that file changes so Cloudinary takes the new one. */
-export const BRAND_BADGE_ID = "cookbook/brand/og-badge-v1";
+export const BRAND_BADGE_ID = "cookbook/brand/og-badge-v2";
 
 /** OG card with the badge in the bottom-right corner of the cover photo. */
 export const OG_IMAGE_BRANDED =

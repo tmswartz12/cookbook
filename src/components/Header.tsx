@@ -13,7 +13,7 @@ export function Header() {
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
         <Link to="/" className="group flex items-center gap-2.5 sm:gap-3">
           <img
-            src="/logo.svg"
+            src="/logo-mark.svg"
             alt=""
             width={56}
             height={56}

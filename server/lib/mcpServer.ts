@@ -61,6 +61,10 @@ const recipeFields = {
   prepMinutes: z.number().int().min(0).optional(),
   cookMinutes: z.number().int().min(0).optional(),
   servings: z.number().int().min(0).optional(),
+  calories: z.number().min(0).optional().describe("Calories per serving."),
+  proteinGrams: z.number().min(0).optional().describe("Protein per serving, in grams."),
+  carbsGrams: z.number().min(0).optional().describe("Carbohydrates per serving, in grams."),
+  fatGrams: z.number().min(0).optional().describe("Fat per serving, in grams."),
   rating: z.number().int().min(1).max(5).optional().describe("The cooks' own 1-5 rating."),
   makeAgain: z.boolean().optional().describe('"We\'d make this again" heart.'),
   notes: z.string().max(4000).optional().describe("Their tweaks and commentary, in their words."),
@@ -74,9 +78,24 @@ type RecipeFields = { [K in keyof typeof recipeFields]?: z.infer<(typeof recipeF
 
 /** Claude's flat fields → the site's request body (only keys that were given). */
 function toBody(input: RecipeFields): Record<string, unknown> {
-  const { recommendedByName, recommendedByInstagram, ...rest } = input;
+  const {
+    recommendedByName,
+    recommendedByInstagram,
+    calories,
+    proteinGrams,
+    carbsGrams,
+    fatGrams,
+    ...rest
+  } = input;
   const body: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(rest)) if (v !== undefined) body[k] = v;
+  // Per-serving nutrition is nested on the site; flat for Claude.
+  const nutrition = { calories, protein: proteinGrams, carbs: carbsGrams, fat: fatGrams };
+  if (Object.values(nutrition).some((v) => v !== undefined)) {
+    body.nutrition = Object.fromEntries(
+      Object.entries(nutrition).filter(([, v]) => v !== undefined),
+    );
+  }
   if (recommendedByName !== undefined) {
     body.recommendedBy = recommendedByName.trim()
       ? { name: recommendedByName, instagram: recommendedByInstagram ?? "" }
@@ -178,9 +197,17 @@ export function createMcpServer(editorEmail: string, origin: string): McpServer 
       inputSchema: { slug: z.string(), ...recipeFieldsPartial() },
     },
     async ({ slug, ...input }) => {
-      const existing = await Recipe.findOne({ slug }).select("_id").lean();
+      const existing = await Recipe.findOne({ slug }).select("_id nutrition").lean();
       if (!existing) return refuse("No recipe with that slug.");
-      const parsed = updateRecipeSchema.safeParse(toBody(input));
+      const body = toBody(input);
+      // Nutrition fields arrive one at a time: keep the ones not being changed.
+      if (body.nutrition && existing.nutrition) {
+        const kept = Object.fromEntries(
+          Object.entries(existing.nutrition).filter(([, v]) => typeof v === "number"),
+        );
+        body.nutrition = { ...kept, ...(body.nutrition as object) };
+      }
+      const parsed = updateRecipeSchema.safeParse(body);
       if (!parsed.success) return refuse("Some fields need fixing.", zodFields(parsed.error));
       try {
         const recipe = await updateRecipe(String(existing._id), parsed.data);

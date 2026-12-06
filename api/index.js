@@ -814,10 +814,10 @@ function loadShell() {
 
     <!-- Google Identity Services (used by the editor sign-in flow) -->
     <script src="https://accounts.google.com/gsi/client" async defer></script>
-    <script type="module" crossorigin src="/assets/index-H7ZwS38F.js"></script>
+    <script type="module" crossorigin src="/assets/index-CZNnQt3D.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/react-MIL8c0rn.js">
     <link rel="modulepreload" crossorigin href="/assets/query-mRMjRtro.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-DptxTkIr.css">
+    <link rel="stylesheet" crossorigin href="/assets/index-iC4aYqYY.css">
   </head>
   <body>
     <div id="root"></div>

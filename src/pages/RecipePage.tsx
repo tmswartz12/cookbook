@@ -10,6 +10,9 @@ import { ShareButton } from "../components/ShareButton";
 import { Lightbox } from "../components/Lightbox";
 import { IngredientList } from "../components/IngredientList";
 import { StepList } from "../components/StepList";
+import { CookingSlides } from "../components/CookingSlides";
+import { useIngredientChecklist } from "../hooks/useIngredientChecklist";
+import { useMediaQuery } from "../hooks/useMediaQuery";
 import { useWakeLock } from "../hooks/useWakeLock";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { DETAIL_HERO, GALLERY_THUMB } from "../api/cloudinary";
@@ -22,6 +25,10 @@ export function RecipePage() {
   const del = useDeleteRecipe();
   const [cooking, setCooking] = useState(false);
   const { supported: wakeLockSupported } = useWakeLock(cooking);
+  const checklist = useIngredientChecklist();
+  // Phones cook in full-screen slides; desktop highlights steps inline.
+  const isDesktop = useMediaQuery("(min-width: 768px)");
+  const [slide, setSlide] = useState(0);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
   // Per-recipe browser-tab title (resets to the site title on unmount).
@@ -118,7 +125,7 @@ export function RecipePage() {
             aria-pressed={cooking}
             className={cooking ? "btn-primary" : "btn-secondary"}
           >
-            {cooking ? "Done cooking" : "Start cooking"}
+            {cookButtonLabel(cooking, isDesktop, slide)}
           </button>
           {isEditor && (
             <>
@@ -136,7 +143,7 @@ export function RecipePage() {
             </>
           )}
         </div>
-        {cooking && (
+        {cooking && isDesktop && (
           <p className="mt-2 text-sm text-muted">
             {wakeLockSupported
               ? "Cooking mode is on: your screen stays awake. Tap a step when it's done."
@@ -186,8 +193,12 @@ export function RecipePage() {
 
       {/* Body */}
       <div className="mt-8 grid gap-8 md:grid-cols-[1fr_1.4fr]">
-        <IngredientList ingredients={recipe.ingredients} servings={recipe.servings} />
-        <StepList steps={recipe.steps} cooking={cooking} />
+        <IngredientList
+          ingredients={recipe.ingredients}
+          servings={recipe.servings}
+          checklist={checklist}
+        />
+        <StepList steps={recipe.steps} cooking={cooking && isDesktop} />
       </div>
 
       {/* Cooked for — who we made this for */}
@@ -228,6 +239,24 @@ export function RecipePage() {
         </p>
       )}
 
+      {cooking && !isDesktop && (
+        <CookingSlides
+          title={recipe.title}
+          ingredients={recipe.ingredients}
+          steps={recipe.steps}
+          servings={recipe.servings}
+          checklist={checklist}
+          index={slide}
+          onIndexChange={setSlide}
+          onClose={() => {
+            setCooking(false);
+            // Finished: the next "Start cooking" begins again at the ingredients.
+            if (slide > recipe.steps.length) setSlide(0);
+          }}
+          wakeLockSupported={wakeLockSupported}
+        />
+      )}
+
       {lightboxIndex !== null && photos.length > 0 && (
         <Lightbox
           images={photos}
@@ -238,6 +267,12 @@ export function RecipePage() {
       )}
     </article>
   );
+}
+
+/** Phones resume where they left off; desktop toggles inline cooking mode. */
+function cookButtonLabel(cooking: boolean, isDesktop: boolean, slide: number): string {
+  if (isDesktop) return cooking ? "Done cooking" : "Start cooking";
+  return slide > 0 ? `Resume cooking (step ${slide})` : "Start cooking";
 }
 
 function buildMeta(

@@ -37,6 +37,37 @@
     }
   }
 
+  /* Phone cooking slides: the next step slides in from the side you moved to. */
+  @keyframes stepfromright {
+    from {
+      opacity: 0;
+      transform: translateX(32px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+  @keyframes stepfromleft {
+    from {
+      opacity: 0;
+      transform: translateX(-32px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+  /* Bottom sheet (ingredients while cooking). */
+  @keyframes sheetup {
+    from {
+      transform: translateY(100%);
+    }
+    to {
+      transform: translateY(0);
+    }
+  }
+
   /* Honor reduced-motion preferences. */
   @media (prefers-reduced-motion: reduce) {
     *,

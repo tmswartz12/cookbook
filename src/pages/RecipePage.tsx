@@ -177,13 +177,15 @@ export function RecipePage() {
           </dl>
 
           {recipe.tags.length > 0 && (
-            <div className="mt-5 flex flex-wrap gap-1.5 sm:gap-2">
+            // Hashtags, not buttons: one swipeable row on phones, wrapping on desktop.
+            <div className="no-scrollbar -ml-1.5 mt-4 flex gap-x-1 overflow-x-auto pr-6 [mask-image:linear-gradient(to_right,black_85%,transparent)] sm:flex-wrap sm:overflow-visible sm:pr-0 sm:[mask-image:none]">
               {recipe.tags.map((t) => (
                 <Link
                   key={t}
                   to={`/?tag=${encodeURIComponent(t)}`}
-                  className="chip min-h-[30px] px-3 text-[0.8rem] sm:min-h-[36px] sm:px-3.5 sm:text-sm"
+                  className="shrink-0 whitespace-nowrap rounded-md px-1.5 py-1 text-[0.95rem] font-bold text-muted transition hover:bg-mustard/40 hover:text-ink"
                 >
+                  <span className="text-tomato">#</span>
                   {t}
                 </Link>
               ))}
@@ -191,7 +193,7 @@ export function RecipePage() {
           )}
 
           {/* Phones: cook button full width, the rest in one even row. */}
-          <div className="mt-6 grid grid-cols-3 gap-2.5 sm:flex sm:flex-wrap sm:gap-3">
+          <div className="mt-5 grid grid-cols-3 gap-2.5 sm:flex sm:flex-wrap sm:gap-3">
             <button
               type="button"
               onClick={() => setCooking((c) => !c)}

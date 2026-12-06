@@ -82,19 +82,19 @@
     <!-- ===== Benny the golden retriever (front, centre) ===== -->
     <g transform="translate(-40 62) scale(0.85)">
       <!-- body -->
-      <path d="M 236 360 Q 234 296 282 288 Q 330 296 328 360 Z" fill="#E1A74F"/>
-      <path d="M 262 302 Q 282 322 302 302 L 304 360 L 260 360 Z" fill="#F2CE8E"/>
+      <path d="M 236 360 Q 234 296 282 288 Q 330 296 328 360 Z" fill="#C46E38"/>
+      <path d="M 262 302 Q 282 322 302 302 L 304 360 L 260 360 Z" fill="#E2A574"/>
       <!-- bandana -->
       <path d="M 248 286 Q 282 304 316 286 L 302 300 Q 282 320 262 300 Z" fill="#1C2E50"/>
       <circle cx="282" cy="304" r="3" fill="#E0962B"/>
       <!-- feathery ears -->
-      <path d="M 250 226 Q 224 232 226 266 Q 226 290 240 296 Q 236 286 244 284 Q 238 276 248 274 Q 256 250 258 232 Z" fill="#C98A3A"/>
-      <path d="M 314 226 Q 340 232 338 266 Q 338 290 324 296 Q 328 286 320 284 Q 326 276 316 274 Q 308 250 306 232 Z" fill="#C98A3A"/>
+      <path d="M 250 226 Q 224 232 226 266 Q 226 290 240 296 Q 236 286 244 284 Q 238 276 248 274 Q 256 250 258 232 Z" fill="#9E4E24"/>
+      <path d="M 314 226 Q 340 232 338 266 Q 338 290 324 296 Q 328 286 320 284 Q 326 276 316 274 Q 308 250 306 232 Z" fill="#9E4E24"/>
       <!-- head -->
-      <path d="M 244 248 Q 242 212 282 210 Q 322 212 320 248 Q 320 284 282 288 Q 244 284 244 248 Z" fill="#E1A74F"/>
+      <path d="M 244 248 Q 242 212 282 210 Q 322 212 320 248 Q 320 284 282 288 Q 244 284 244 248 Z" fill="#C46E38"/>
       <!-- lighter forehead blaze + muzzle -->
-      <path d="M 276 218 Q 282 214 288 218 L 290 250 L 274 250 Z" fill="#EDBD6C" opacity="0.8"/>
-      <ellipse cx="282" cy="266" rx="23" ry="17" fill="#F2CE8E"/>
+      <path d="M 276 218 Q 282 214 288 218 L 290 250 L 274 250 Z" fill="#D4834B" opacity="0.8"/>
+      <ellipse cx="282" cy="266" rx="23" ry="17" fill="#E2A574"/>
       <ellipse cx="282" cy="256" rx="8.5" ry="6.5" fill="#22293A"/>
       <circle cx="279.5" cy="254" r="1.8" fill="#FFFDF8" opacity="0.8"/>
       <path d="M 282 262 L 282 270 M 270 269 Q 282 279 294 269" fill="none" stroke="#22293A" stroke-width="2.5" stroke-linecap="round"/>
@@ -103,7 +103,7 @@
       <ellipse cx="297" cy="240" rx="4.8" ry="5.8" fill="#3A2614"/>
       <circle cx="268.5" cy="238" r="1.6" fill="#FFFDF8"/>
       <circle cx="298.5" cy="238" r="1.6" fill="#FFFDF8"/>
-      <path d="M 260 230 Q 267 226 273 229 M 291 229 Q 297 226 304 230" fill="none" stroke="#B87A30" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M 260 230 Q 267 226 273 229 M 291 229 Q 297 226 304 230" fill="none" stroke="#86401C" stroke-width="2.2" stroke-linecap="round"/>
       <!-- little tilted chef hat -->
       <use href="#hat" transform="translate(288 214) rotate(10) scale(0.66)"/>
     </g>
@@ -112,9 +112,9 @@
     <rect x="40" y="330" width="320" height="60" fill="#E3D9C2"/>
     <rect x="40" y="330" width="320" height="6" fill="#D2C5A8"/>
     <!-- Benny's paws on the counter -->
-    <ellipse cx="179" cy="330" rx="12" ry="7.5" fill="#E1A74F"/>
-    <ellipse cx="221" cy="330" rx="12" ry="7.5" fill="#E1A74F"/>
-    <path d="M 175 333 L 175 329 M 183 333 L 183 329 M 217 333 L 217 329 M 225 333 L 225 329" stroke="#B87A30" stroke-width="1.5" stroke-linecap="round"/>
+    <ellipse cx="179" cy="330" rx="12" ry="7.5" fill="#C46E38"/>
+    <ellipse cx="221" cy="330" rx="12" ry="7.5" fill="#C46E38"/>
+    <path d="M 175 333 L 175 329 M 183 333 L 183 329 M 217 333 L 217 329 M 225 333 L 225 329" stroke="#86401C" stroke-width="1.5" stroke-linecap="round"/>
   </g>
 
   <!-- stars on ring -->

@@ -1,6 +1,26 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#1C2E50" />
-  <circle cx="32" cy="34" r="16" fill="none" stroke="#E0962B" stroke-width="4" />
-  <line x1="32" y1="6" x2="32" y2="18" stroke="#E0962B" stroke-width="4" stroke-linecap="round" />
-  <circle cx="32" cy="34" r="6" fill="#F4EBD9" />
+  <!-- Benny, our red golden, in his chef's hat -->
+  <rect width="64" height="64" rx="14" fill="#1C2E50"/>
+  <g stroke="#1C2E50" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+    <!-- ears -->
+    <path d="M 20 25 C 11 24 7 36 9 46 C 10 52 17 52 19 47 C 20 40 20 33 23 28 Z" fill="#9E4E24"/>
+    <path d="M 44 25 C 53 24 57 36 55 46 C 54 52 47 52 45 47 C 44 40 44 33 41 28 Z" fill="#9E4E24"/>
+    <!-- head -->
+    <path d="M 16 38 C 16 26 23 21 32 21 C 41 21 48 26 48 38 C 48 50 41 58 32 58 C 23 58 16 50 16 38 Z" fill="#C46E38"/>
+    <!-- muzzle -->
+    <ellipse cx="32" cy="48" rx="9.5" ry="7.5" fill="#E2A574" stroke-width="1.6"/>
+  </g>
+  <!-- nose -->
+  <path d="M 27.5 43.5 Q 32 40.5 36.5 43.5 Q 35 48 32 48 Q 29 48 27.5 43.5 Z" fill="#1C2E50"/>
+  <path d="M 32 48 L 32 51 M 28 51 Q 30 53 32 51 Q 34 53 36 51" fill="none" stroke="#1C2E50" stroke-width="1.6" stroke-linecap="round"/>
+  <!-- eyes -->
+  <circle cx="25.5" cy="36" r="2.6" fill="#1C2E50"/>
+  <circle cx="38.5" cy="36" r="2.6" fill="#1C2E50"/>
+  <circle cx="26.3" cy="35.2" r="0.8" fill="#FFFDF8"/>
+  <circle cx="39.3" cy="35.2" r="0.8" fill="#FFFDF8"/>
+  <!-- chef hat -->
+  <g fill="#FFFDF8" stroke="#1C2E50" stroke-width="1.8" stroke-linejoin="round">
+    <path d="M 23 20 C 15 20 14 10 21 9 C 21 2 30 1 33 6 C 37 0 46 3 44 10 C 50 11 49 20 41 20 Z"/>
+    <rect x="22" y="17" width="20" height="7" rx="2"/>
+  </g>
 </svg>

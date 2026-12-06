@@ -96,6 +96,11 @@ function macroMismatch(n: Nutr | undefined): string | undefined {
   return `Protein, carbs and fat add up to about ${Math.round(fromMacros)} cal, but calories is ${n.calories}. Check the estimate and send corrected numbers with update_recipe.`;
 }
 
+/** The four nutrition fields Claude didn't send (empty when all are there). */
+function missingNutrition(input: Partial<Record<(typeof NUTRITION_KEYS)[number], unknown>>) {
+  return NUTRITION_KEYS.filter((k) => input[k] === undefined);
+}
+
 type RecipeFields = { [K in keyof typeof recipeFields]?: z.infer<(typeof recipeFields)[K]> };
 
 /** Claude's flat fields → the site's request body (only keys that were given). */
@@ -201,14 +206,18 @@ export function createMcpServer(editorEmail: string, origin: string): McpServer 
       inputSchema: recipeFields,
     },
     async (input) => {
+      // A recipe with ingredients must come with its estimate (the site shows it as "Est.").
+      const missing = missingNutrition(input);
+      if ((input.ingredients?.length ?? 0) > 0 && missing.length > 0) {
+        return refuse(
+          `Nothing was saved: estimated nutrition is required. Send ${missing.join(", ")} in this same call. ${NUTRITION_HOW}`,
+        );
+      }
       const parsed = createRecipeSchema.safeParse({ dateCooked: todayYmd(), ...toBody(input) });
       if (!parsed.success) return refuse("Some fields need fixing.", zodFields(parsed.error));
       try {
         const recipe = await createRecipe(parsed.data, editorEmail);
-        const check =
-          recipe.nutrition?.calories === undefined
-            ? "No nutrition was sent. Estimate it from the ingredients and add it now with update_recipe."
-            : macroMismatch(recipe.nutrition);
+        const check = macroMismatch(recipe.nutrition);
         return json({ created: summary(recipe, origin), ...(check && { nutritionCheck: check }) });
       } catch (err) {
         if (err instanceof RecipeError) return refuse(err.message);
@@ -221,15 +230,47 @@ export function createMcpServer(editorEmail: string, origin: string): McpServer 
     "update_recipe",
     {
       title: "Edit a recipe",
-      description: `Change an existing recipe by slug. Send only the fields that change; a list field (ingredients, steps, tags, cookedFor) replaces the whole list, so send the full new list. Retitling changes the slug and link. Confirm the change with the cooks first. Whenever ingredients or servings change, re-estimate nutrition for the new recipe and send all four numbers in the same call: ${NUTRITION_HOW} ${who}`,
+      description: `Change an existing recipe by slug. Send only the fields that change; a list field (ingredients, steps, tags, cookedFor) replaces the whole list, so send the full new list. Retitling changes the slug and link. Confirm the change with the cooks first. Whenever ingredients change, re-estimate nutrition for the new recipe and send all four numbers in the same call (an ingredient change without them is refused and nothing is saved). A change to servings alone rescales the saved per-serving numbers automatically. ${NUTRITION_HOW} ${who}`,
       inputSchema: { slug: z.string(), ...recipeFieldsPartial() },
     },
     async ({ slug, ...input }) => {
-      const existing = await Recipe.findOne({ slug }).select("_id nutrition").lean();
+      const existing = await Recipe.findOne({ slug }).select("_id nutrition servings").lean();
       if (!existing) return refuse("No recipe with that slug.");
+      const sentAny = NUTRITION_KEYS.some((k) => input[k] !== undefined);
+      // New ingredients make the old estimate wrong: require a fresh one with the change.
+      const missing = missingNutrition(input);
+      if (input.ingredients !== undefined && missing.length > 0) {
+        return refuse(
+          `Nothing was saved: the ingredients changed, so the nutrition estimate has to change with them. Re-estimate for the new ingredients and servings, and send ${missing.join(", ")} in this same call. ${NUTRITION_HOW}`,
+        );
+      }
       const body = toBody(input);
+      // Servings alone changed: the totals are the same, so rescale the per-serving numbers.
+      const oldServings = existing.servings;
+      if (
+        input.servings !== undefined &&
+        input.servings > 0 &&
+        typeof oldServings === "number" &&
+        oldServings > 0 &&
+        input.servings !== oldServings &&
+        !sentAny &&
+        existing.nutrition
+      ) {
+        const f = oldServings / input.servings;
+        const n = existing.nutrition as Nutr;
+        const scale = (v: unknown, step: number) =>
+          typeof v === "number" ? Math.round((v * f) / step) * step : undefined;
+        body.nutrition = Object.fromEntries(
+          Object.entries({
+            calories: scale(n.calories, 5),
+            protein: scale(n.protein, 1),
+            carbs: scale(n.carbs, 1),
+            fat: scale(n.fat, 1),
+          }).filter(([, v]) => v !== undefined),
+        );
+      }
       // Nutrition fields arrive one at a time: keep the ones not being changed.
-      if (body.nutrition && existing.nutrition) {
+      if (sentAny && body.nutrition && existing.nutrition) {
         const kept = Object.fromEntries(
           Object.entries(existing.nutrition).filter(([, v]) => typeof v === "number"),
         );
@@ -240,13 +281,7 @@ export function createMcpServer(editorEmail: string, origin: string): McpServer 
       try {
         const recipe = await updateRecipe(String(existing._id), parsed.data);
         if (!recipe) return refuse("No recipe with that slug.");
-        // Ingredients or servings changed but the numbers didn't: they're now stale.
-        const recipeChanged = input.ingredients !== undefined || input.servings !== undefined;
-        const sentNutrition = NUTRITION_KEYS.some((k) => input[k] !== undefined);
-        const check =
-          recipeChanged && !sentNutrition
-            ? "Ingredients or servings changed but nutrition wasn't updated. Re-estimate it for the new recipe and send it with update_recipe."
-            : macroMismatch(recipe.nutrition);
+        const check = macroMismatch(recipe.nutrition);
         return json({ updated: summary(recipe, origin), ...(check && { nutritionCheck: check }) });
       } catch (err) {
         if (err instanceof RecipeError) return refuse(err.message);

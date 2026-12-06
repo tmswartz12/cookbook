@@ -258,7 +258,7 @@ var import_cloudinary = require("cloudinary");
 // shared/share.ts
 var SITE_NAME = "Tyler & Sarah's Cookbook";
 var OG_IMAGE = "f_jpg,q_auto,c_fill,w_1200,h_630,g_auto";
-var BRAND_BADGE_ID = "cookbook/brand/og-badge-v2";
+var BRAND_BADGE_ID = "cookbook/brand/og-badge-v3";
 var OG_IMAGE_BRANDED = `${OG_IMAGE}/l_${BRAND_BADGE_ID.replace(/\//g, ":")}/c_scale,w_250/fl_layer_apply,g_south_east,x_28,y_22`;
 function cloudinaryUrl(cloudName, publicId, transform) {
   if (!cloudName) return "";
@@ -845,20 +845,21 @@ function loadShell() {
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="https://swartzstacks.com/og.png" />
 
-    <!-- Fonts: Fraunces (display), DM Sans (body/UI), Caveat (handwritten accent) -->
+    <!-- Fonts: Anton (display: titles + numbers), Archivo (body/UI) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&display=swap"
       rel="stylesheet"
     />
+    <meta name="theme-color" content="#E63B2E" />
 
     <!-- Google Identity Services (used by the editor sign-in flow) -->
     <script src="https://accounts.google.com/gsi/client" async defer></script>
-    <script type="module" crossorigin src="/assets/index-DG008X0-.js"></script>
-    <link rel="modulepreload" crossorigin href="/assets/react-BPVL5nM5.js">
-    <link rel="modulepreload" crossorigin href="/assets/query-KSKm1GDn.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-CXPVKNMC.css">
+    <script type="module" crossorigin src="/assets/index-PSQcUVPM.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/react-gogi1XNp.js">
+    <link rel="modulepreload" crossorigin href="/assets/query-e2KAi7fQ.js">
+    <link rel="stylesheet" crossorigin href="/assets/index-DKR7IGab.css">
   </head>
   <body>
     <div id="root"></div>

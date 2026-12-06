@@ -1,8 +1,9 @@
-import { useId } from "react";
+import { COOKBOOK, MONOGRAM, SARAH, TYLER, WORD_H, WORD_W } from "./logoPaths";
 
 const INK = "#141414";
 const TOMATO = "#E63B2E";
 const MUSTARD = "#F2B705";
+const TILE = "#1F5FBF";
 
 /** Benny, the red golden, in his chef's hat — drawn in a 120×120 box. */
 export function BennyArt() {
@@ -38,31 +39,41 @@ export function BennyMark({ className = "h-12 w-12" }: { className?: string }) {
 }
 
 /**
- * The full sticker logo (option A): name on a tomato ring, Benny in the
- * middle. Inline SVG so it uses the page's Anton font and stays crisp.
+ * Header logo (option B, stacked): Benny beside "TYLER & / SARAH'S /
+ * COOKBOOK" on a white shop sign. The three lines are set to one width.
  */
-export function StickerLogo({ className = "h-40 w-40" }: { className?: string }) {
-  const id = useId().replace(/:/g, "");
+export function Wordmark({ className = "h-14 w-auto" }: { className?: string }) {
+  // Sign: 16 padding, Benny 150 wide, 14 gap, text block, 18 padding.
+  const pad = 16;
+  const benny = 150;
+  const textX = pad + benny + 10;
+  const w = textX + WORD_W + 20;
+  const h = WORD_H + pad * 2 + 4;
   return (
-    <svg viewBox="0 0 300 300" className={className} role="img" aria-label="Tyler & Sarah's Cookbook">
-      <defs>
-        <path id={`${id}t`} d="M38 150a112 112 0 0 1 224 0" fill="none" />
-        <path id={`${id}b`} d="M38 150a112 112 0 0 0 224 0" fill="none" />
-      </defs>
-      <circle cx="154" cy="154" r="140" fill={INK} />
-      <circle cx="150" cy="150" r="140" fill={TOMATO} stroke={INK} strokeWidth={5} />
-      <circle cx="150" cy="150" r="92" fill={MUSTARD} stroke={INK} strokeWidth={5} />
-      <text fontFamily="Anton, Impact, sans-serif" fontSize="30" fill="#fff" letterSpacing="1.5" textAnchor="middle">
-        <textPath href={`#${id}t`} startOffset="50%">
-          TYLER &amp; SARAH'S
-        </textPath>
-      </text>
-      <text fontFamily="Anton, Impact, sans-serif" fontSize="26" fill="#fff" letterSpacing="3" textAnchor="middle" dy="20">
-        <textPath href={`#${id}b`} startOffset="50%">
-          ★ COOKBOOK ★
-        </textPath>
-      </text>
-      <g transform="translate(78 72) scale(1.2)">
+    <svg viewBox={`0 0 ${w + 8} ${h + 8}`} className={className} role="img" aria-label="Tyler & Sarah's Cookbook">
+      <rect x="8" y="8" width={w} height={h} rx="18" fill={INK} />
+      <rect x="2" y="2" width={w} height={h} rx="18" fill="#fff" stroke={INK} strokeWidth="5" />
+      <g transform={`translate(${pad - 2} ${(h - benny) / 2 + 2}) scale(${benny / 120})`}>
+        <BennyArt />
+      </g>
+      <g transform={`translate(${textX} ${pad + 4})`} strokeLinejoin="round">
+        <path d={TYLER} fill={TOMATO} stroke={INK} strokeWidth="5" paintOrder="stroke" />
+        <path d={SARAH} fill={TILE} stroke={INK} strokeWidth="5" paintOrder="stroke" />
+        <path d={COOKBOOK} fill={INK} />
+      </g>
+    </svg>
+  );
+}
+
+/** Monogram stamp (option D): T&S on mustard in a tile-blue frame, Benny in the corner. */
+export function Monogram({ className = "h-12 w-12" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 300 300" className={className} aria-hidden>
+      <rect x="26" y="26" width="256" height="256" rx="30" fill={INK} />
+      <rect x="20" y="20" width="256" height="256" rx="30" fill={TILE} stroke={INK} strokeWidth="5" />
+      <rect x="44" y="44" width="208" height="208" rx="18" fill={MUSTARD} stroke={INK} strokeWidth="5" />
+      <path d={MONOGRAM} fill={TOMATO} stroke={INK} strokeWidth="8" strokeLinejoin="round" paintOrder="stroke" />
+      <g transform="translate(196 168) scale(.62)">
         <BennyArt />
       </g>
     </svg>

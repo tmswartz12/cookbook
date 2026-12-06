@@ -38,8 +38,8 @@ const refuse = (message: string, fields?: Record<string, string>) => ({
 });
 
 // Fields Claude can set, shared by create_recipe and update_recipe. Mapped
-// Nutrition numbers are coerced: a client holding an older tool list sends them as text.
 // onto the site's own schema (recommendedBy is flattened for Claude).
+// Nutrition numbers are coerced: a client holding an older tool list sends them as text.
 const recipeFields = {
   title: z.string().describe("Recipe name, as the cooks would title it."),
   description: z.string().max(280).optional().describe("One-line teaser shown under the title."),
@@ -62,10 +62,14 @@ const recipeFields = {
   prepMinutes: z.number().int().min(0).optional(),
   cookMinutes: z.number().int().min(0).optional(),
   servings: z.number().int().min(0).optional(),
-  calories: z.coerce.number().min(0).optional().describe("Calories per serving."),
-  proteinGrams: z.coerce.number().min(0).optional().describe("Protein per serving, in grams."),
-  carbsGrams: z.coerce.number().min(0).optional().describe("Carbohydrates per serving, in grams."),
-  fatGrams: z.coerce.number().min(0).optional().describe("Fat per serving, in grams."),
+  calories: z.coerce
+    .number()
+    .min(0)
+    .optional()
+    .describe("Estimated calories per serving, worked out from the ingredients and servings."),
+  proteinGrams: z.coerce.number().min(0).optional().describe("Estimated protein per serving, in grams."),
+  carbsGrams: z.coerce.number().min(0).optional().describe("Estimated carbohydrates per serving, in grams."),
+  fatGrams: z.coerce.number().min(0).optional().describe("Estimated fat per serving, in grams."),
   rating: z.number().int().min(1).max(5).optional().describe("The cooks' own 1-5 rating."),
   makeAgain: z.boolean().optional().describe('"We\'d make this again" heart.'),
   notes: z.string().max(4000).optional().describe("Their tweaks and commentary, in their words."),
@@ -74,6 +78,23 @@ const recipeFields = {
   recommendedByInstagram: z.string().optional().describe("Their Instagram handle, without @."),
   cookedFor: z.array(z.string()).optional().describe("Names of the people they cooked for."),
 };
+
+const NUTRITION_KEYS = ["calories", "proteinGrams", "carbsGrams", "fatGrams"] as const;
+
+// How Claude should work out nutrition. The site labels these numbers "Est.".
+const NUTRITION_HOW =
+  "Work out calories, proteinGrams, carbsGrams and fatGrams per serving yourself: total each ingredient's nutrition (standard values, raw weights, typical brands), divide by servings, and round (calories to the nearest 5, grams to whole numbers). Count oil and butter used for cooking; leave out salt, water and garnishes. If servings is missing, assume a sensible number, set servings to it, and say so. Protein×4 + carbs×4 + fat×9 should land within about 10% of the calories. Show the cooks the numbers with your main assumptions in one line.";
+
+type Nutr = { calories?: number; protein?: number; carbs?: number; fat?: number };
+
+/** A note when the macros don't add up to the calories (more than 15% apart). */
+function macroMismatch(n: Nutr | undefined): string | undefined {
+  if (!n || typeof n.calories !== "number" || n.calories <= 0) return undefined;
+  if ([n.protein, n.carbs, n.fat].some((v) => typeof v !== "number")) return undefined;
+  const fromMacros = n.protein! * 4 + n.carbs! * 4 + n.fat! * 9;
+  if (Math.abs(fromMacros - n.calories) / n.calories <= 0.15) return undefined;
+  return `Protein, carbs and fat add up to about ${Math.round(fromMacros)} cal, but calories is ${n.calories}. Check the estimate and send corrected numbers with update_recipe.`;
+}
 
 type RecipeFields = { [K in keyof typeof recipeFields]?: z.infer<(typeof recipeFields)[K]> };
 
@@ -113,6 +134,8 @@ function summary(r: RecipeType, origin: string) {
     dateCooked: r.dateCooked.slice(0, 10),
     tags: r.tags,
     hasPhoto: Boolean(r.heroImage),
+    servings: r.servings,
+    nutritionPerServing: r.nutrition ?? null,
   };
 }
 
@@ -174,7 +197,7 @@ export function createMcpServer(editorEmail: string, origin: string): McpServer 
     "create_recipe",
     {
       title: "Add a recipe",
-      description: `Add a recipe to ${SITE_NAME}. It goes live on the public site right away. Before calling: check list_recipes for a duplicate and list_tags for tags to reuse, then show the cooks the full recipe (title, ingredients, steps, tags, notes) and get their OK. Keep their own wording for notes. ${who} Returns the new recipe's link; photos can be added with add_photo (a public image link) or on the site's edit page.`,
+      description: `Add a recipe to ${SITE_NAME}. It goes live on the public site right away. Before calling: check list_recipes for a duplicate and list_tags for tags to reuse, then show the cooks the full recipe (title, ingredients, steps, tags, notes) and get their OK. Keep their own wording for notes. Always include estimated nutrition: ${NUTRITION_HOW} ${who} Returns the new recipe's link; photos can be added with add_photo (a public image link) or on the site's edit page.`,
       inputSchema: recipeFields,
     },
     async (input) => {
@@ -182,7 +205,11 @@ export function createMcpServer(editorEmail: string, origin: string): McpServer 
       if (!parsed.success) return refuse("Some fields need fixing.", zodFields(parsed.error));
       try {
         const recipe = await createRecipe(parsed.data, editorEmail);
-        return json({ created: summary(recipe, origin) });
+        const check =
+          recipe.nutrition?.calories === undefined
+            ? "No nutrition was sent. Estimate it from the ingredients and add it now with update_recipe."
+            : macroMismatch(recipe.nutrition);
+        return json({ created: summary(recipe, origin), ...(check && { nutritionCheck: check }) });
       } catch (err) {
         if (err instanceof RecipeError) return refuse(err.message);
         throw err;
@@ -194,7 +221,7 @@ export function createMcpServer(editorEmail: string, origin: string): McpServer 
     "update_recipe",
     {
       title: "Edit a recipe",
-      description: `Change an existing recipe by slug. Send only the fields that change; a list field (ingredients, steps, tags, cookedFor) replaces the whole list, so send the full new list. Retitling changes the slug and link. Confirm the change with the cooks first. ${who}`,
+      description: `Change an existing recipe by slug. Send only the fields that change; a list field (ingredients, steps, tags, cookedFor) replaces the whole list, so send the full new list. Retitling changes the slug and link. Confirm the change with the cooks first. Whenever ingredients or servings change, re-estimate nutrition for the new recipe and send all four numbers in the same call: ${NUTRITION_HOW} ${who}`,
       inputSchema: { slug: z.string(), ...recipeFieldsPartial() },
     },
     async ({ slug, ...input }) => {
@@ -212,7 +239,15 @@ export function createMcpServer(editorEmail: string, origin: string): McpServer 
       if (!parsed.success) return refuse("Some fields need fixing.", zodFields(parsed.error));
       try {
         const recipe = await updateRecipe(String(existing._id), parsed.data);
-        return recipe ? json({ updated: summary(recipe, origin) }) : refuse("No recipe with that slug.");
+        if (!recipe) return refuse("No recipe with that slug.");
+        // Ingredients or servings changed but the numbers didn't: they're now stale.
+        const recipeChanged = input.ingredients !== undefined || input.servings !== undefined;
+        const sentNutrition = NUTRITION_KEYS.some((k) => input[k] !== undefined);
+        const check =
+          recipeChanged && !sentNutrition
+            ? "Ingredients or servings changed but nutrition wasn't updated. Re-estimate it for the new recipe and send it with update_recipe."
+            : macroMismatch(recipe.nutrition);
+        return json({ updated: summary(recipe, origin), ...(check && { nutritionCheck: check }) });
       } catch (err) {
         if (err instanceof RecipeError) return refuse(err.message);
         throw err;

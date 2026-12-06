@@ -1040,10 +1040,10 @@ var recipeFields = {
   prepMinutes: import_zod2.z.number().int().min(0).optional(),
   cookMinutes: import_zod2.z.number().int().min(0).optional(),
   servings: import_zod2.z.number().int().min(0).optional(),
-  calories: import_zod2.z.coerce.number().min(0).optional().describe("Calories per serving."),
-  proteinGrams: import_zod2.z.coerce.number().min(0).optional().describe("Protein per serving, in grams."),
-  carbsGrams: import_zod2.z.coerce.number().min(0).optional().describe("Carbohydrates per serving, in grams."),
-  fatGrams: import_zod2.z.coerce.number().min(0).optional().describe("Fat per serving, in grams."),
+  calories: import_zod2.z.coerce.number().min(0).optional().describe("Estimated calories per serving, worked out from the ingredients and servings."),
+  proteinGrams: import_zod2.z.coerce.number().min(0).optional().describe("Estimated protein per serving, in grams."),
+  carbsGrams: import_zod2.z.coerce.number().min(0).optional().describe("Estimated carbohydrates per serving, in grams."),
+  fatGrams: import_zod2.z.coerce.number().min(0).optional().describe("Estimated fat per serving, in grams."),
   rating: import_zod2.z.number().int().min(1).max(5).optional().describe("The cooks' own 1-5 rating."),
   makeAgain: import_zod2.z.boolean().optional().describe(`"We'd make this again" heart.`),
   notes: import_zod2.z.string().max(4e3).optional().describe("Their tweaks and commentary, in their words."),
@@ -1052,6 +1052,15 @@ var recipeFields = {
   recommendedByInstagram: import_zod2.z.string().optional().describe("Their Instagram handle, without @."),
   cookedFor: import_zod2.z.array(import_zod2.z.string()).optional().describe("Names of the people they cooked for.")
 };
+var NUTRITION_KEYS = ["calories", "proteinGrams", "carbsGrams", "fatGrams"];
+var NUTRITION_HOW = "Work out calories, proteinGrams, carbsGrams and fatGrams per serving yourself: total each ingredient's nutrition (standard values, raw weights, typical brands), divide by servings, and round (calories to the nearest 5, grams to whole numbers). Count oil and butter used for cooking; leave out salt, water and garnishes. If servings is missing, assume a sensible number, set servings to it, and say so. Protein\xD74 + carbs\xD74 + fat\xD79 should land within about 10% of the calories. Show the cooks the numbers with your main assumptions in one line.";
+function macroMismatch(n) {
+  if (!n || typeof n.calories !== "number" || n.calories <= 0) return void 0;
+  if ([n.protein, n.carbs, n.fat].some((v) => typeof v !== "number")) return void 0;
+  const fromMacros = n.protein * 4 + n.carbs * 4 + n.fat * 9;
+  if (Math.abs(fromMacros - n.calories) / n.calories <= 0.15) return void 0;
+  return `Protein, carbs and fat add up to about ${Math.round(fromMacros)} cal, but calories is ${n.calories}. Check the estimate and send corrected numbers with update_recipe.`;
+}
 function toBody(input) {
   const {
     recommendedByName,
@@ -1082,7 +1091,9 @@ function summary(r, origin) {
     url: `${origin}/recipe/${r.slug}`,
     dateCooked: r.dateCooked.slice(0, 10),
     tags: r.tags,
-    hasPhoto: Boolean(r.heroImage)
+    hasPhoto: Boolean(r.heroImage),
+    servings: r.servings,
+    nutritionPerServing: r.nutrition ?? null
   };
 }
 function createMcpServer(editorEmail2, origin) {
@@ -1138,7 +1149,7 @@ function createMcpServer(editorEmail2, origin) {
     "create_recipe",
     {
       title: "Add a recipe",
-      description: `Add a recipe to ${SITE_NAME}. It goes live on the public site right away. Before calling: check list_recipes for a duplicate and list_tags for tags to reuse, then show the cooks the full recipe (title, ingredients, steps, tags, notes) and get their OK. Keep their own wording for notes. ${who} Returns the new recipe's link; photos can be added with add_photo (a public image link) or on the site's edit page.`,
+      description: `Add a recipe to ${SITE_NAME}. It goes live on the public site right away. Before calling: check list_recipes for a duplicate and list_tags for tags to reuse, then show the cooks the full recipe (title, ingredients, steps, tags, notes) and get their OK. Keep their own wording for notes. Always include estimated nutrition: ${NUTRITION_HOW} ${who} Returns the new recipe's link; photos can be added with add_photo (a public image link) or on the site's edit page.`,
       inputSchema: recipeFields
     },
     async (input) => {
@@ -1146,7 +1157,8 @@ function createMcpServer(editorEmail2, origin) {
       if (!parsed.success) return refuse("Some fields need fixing.", zodFields(parsed.error));
       try {
         const recipe = await createRecipe(parsed.data, editorEmail2);
-        return json({ created: summary(recipe, origin) });
+        const check = recipe.nutrition?.calories === void 0 ? "No nutrition was sent. Estimate it from the ingredients and add it now with update_recipe." : macroMismatch(recipe.nutrition);
+        return json({ created: summary(recipe, origin), ...check && { nutritionCheck: check } });
       } catch (err) {
         if (err instanceof RecipeError) return refuse(err.message);
         throw err;
@@ -1157,7 +1169,7 @@ function createMcpServer(editorEmail2, origin) {
     "update_recipe",
     {
       title: "Edit a recipe",
-      description: `Change an existing recipe by slug. Send only the fields that change; a list field (ingredients, steps, tags, cookedFor) replaces the whole list, so send the full new list. Retitling changes the slug and link. Confirm the change with the cooks first. ${who}`,
+      description: `Change an existing recipe by slug. Send only the fields that change; a list field (ingredients, steps, tags, cookedFor) replaces the whole list, so send the full new list. Retitling changes the slug and link. Confirm the change with the cooks first. Whenever ingredients or servings change, re-estimate nutrition for the new recipe and send all four numbers in the same call: ${NUTRITION_HOW} ${who}`,
       inputSchema: { slug: import_zod2.z.string(), ...recipeFieldsPartial() }
     },
     async ({ slug, ...input }) => {
@@ -1174,7 +1186,11 @@ function createMcpServer(editorEmail2, origin) {
       if (!parsed.success) return refuse("Some fields need fixing.", zodFields(parsed.error));
       try {
         const recipe = await updateRecipe(String(existing._id), parsed.data);
-        return recipe ? json({ updated: summary(recipe, origin) }) : refuse("No recipe with that slug.");
+        if (!recipe) return refuse("No recipe with that slug.");
+        const recipeChanged = input.ingredients !== void 0 || input.servings !== void 0;
+        const sentNutrition = NUTRITION_KEYS.some((k) => input[k] !== void 0);
+        const check = recipeChanged && !sentNutrition ? "Ingredients or servings changed but nutrition wasn't updated. Re-estimate it for the new recipe and send it with update_recipe." : macroMismatch(recipe.nutrition);
+        return json({ updated: summary(recipe, origin), ...check && { nutritionCheck: check } });
       } catch (err) {
         if (err instanceof RecipeError) return refuse(err.message);
         throw err;

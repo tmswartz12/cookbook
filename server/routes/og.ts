@@ -4,7 +4,8 @@ import { join } from "node:path";
 import { Recipe } from "../models/Recipe";
 import { connectDB } from "../lib/db";
 import { serializeRecipe } from "../lib/serialize";
-import { SITE_NAME, recipeShareMeta } from "@shared/share";
+import { OG_IMAGE_BRANDED, SITE_NAME, cloudinaryUrl, recipeShareMeta } from "@shared/share";
+import { ensureBrandBadge } from "../lib/cloudinary";
 import { jsonLdScript, recipeJsonLd } from "@shared/recipeSchema";
 
 export const ogRouter = Router();
@@ -114,8 +115,19 @@ ogRouter.get("/recipe/:slug", async (req, res, next) => {
           siteName: SITE_NAME,
           cloudName: process.env.CLOUDINARY_CLOUD_NAME,
         });
-        // No photo yet: use the site's own card so the preview isn't bare.
-        if (!share.imageUrl) share.imageUrl = `${origin}/og.png`;
+        if (recipe.heroImage?.publicId && share.imageUrl) {
+          // Cover photo with our logo badge on it, once the badge is in Cloudinary.
+          if (await ensureBrandBadge(origin)) {
+            share.imageUrl = cloudinaryUrl(
+              process.env.CLOUDINARY_CLOUD_NAME,
+              recipe.heroImage.publicId,
+              OG_IMAGE_BRANDED,
+            );
+          }
+        } else {
+          // No photo yet: use the site's own card so the preview isn't bare.
+          share.imageUrl = `${origin}/og.png`;
+        }
         const schema = recipeJsonLd(recipe, {
           url: share.url,
           siteName: SITE_NAME,

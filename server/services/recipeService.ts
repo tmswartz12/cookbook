@@ -2,7 +2,8 @@ import { Recipe } from "../models/Recipe";
 import { serializeRecipe } from "../lib/serialize";
 import { slugify, randomSuffix, normalizeTags } from "../lib/slug";
 import type { CreateRecipeBody, UpdateRecipeBody } from "../lib/validation";
-import type { Recipe as RecipeType, RecipeListResponse, RecipeSort } from "@shared/types";
+import type { LineNutrition, Recipe as RecipeType, RecipeListResponse, RecipeSort } from "@shared/types";
+import { alignLines, servingFromLines } from "@shared/nutritionMath";
 
 // Recipe reads and writes shared by the REST routes (the site) and the MCP
 // tools (Claude), so both validate, slug and normalize tags the same way.
@@ -102,11 +103,29 @@ function isSlugConflict(err: unknown): boolean {
 
 const SLUG_CONFLICT = "A recipe with a similar name already exists.";
 
+type RecipeDocument = InstanceType<typeof Recipe>;
+
+/**
+ * Keep the line estimates in step with the ingredients: drop estimates whose
+ * line is gone (edited or removed), and when the rest cover every line, set
+ * the per-serving numbers to their sum ÷ servings. Otherwise the per-serving
+ * numbers stay as they are.
+ */
+function syncLineNutrition(doc: RecipeDocument) {
+  const entries = (doc.ingredientNutrition ?? []) as LineNutrition[];
+  if (entries.length === 0) return;
+  const ingredients = doc.ingredients ?? [];
+  const kept = alignLines(ingredients, entries).filter((e): e is LineNutrition => e !== null);
+  doc.set("ingredientNutrition", kept.length > 0 ? kept : undefined);
+  const serving = servingFromLines(ingredients, kept, doc.servings ?? undefined);
+  if (serving) doc.set("nutrition", serving);
+}
+
 /** Create a recipe from an already-validated body. */
 export async function createRecipe(data: CreateRecipeBody, createdBy: string): Promise<RecipeType> {
   try {
     const slug = await uniqueSlug(data.title);
-    const doc = await Recipe.create({
+    const doc = new Recipe({
       ...data,
       slug,
       tags: normalizeTags(data.tags),
@@ -115,6 +134,8 @@ export async function createRecipe(data: CreateRecipeBody, createdBy: string): P
       recommendedBy: cleanRecommendedBy(data.recommendedBy),
       createdBy,
     });
+    syncLineNutrition(doc);
+    await doc.save();
     return serializeRecipe(doc.toObject());
   } catch (err) {
     if (isSlugConflict(err)) throw new RecipeError(409, SLUG_CONFLICT);
@@ -152,6 +173,7 @@ export async function updateRecipe(id: string, data: UpdateRecipeBody): Promise<
       }
     }
 
+    syncLineNutrition(existing);
     await existing.save();
     return serializeRecipe(existing.toObject());
   } catch (err) {

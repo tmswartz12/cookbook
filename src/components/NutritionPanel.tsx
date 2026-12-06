@@ -1,4 +1,5 @@
-import type { Nutrition } from "@shared/types";
+import type { LineNutrition, Nutrition } from "@shared/types";
+import { PlateControls, plateLabel, usePlate } from "./PlateBuilder";
 
 /** kcal per gram: protein 4, carbs 4, fat 9. */
 const KCAL = { protein: 4, carbs: 4, fat: 9 } as const;
@@ -24,8 +25,17 @@ const fmt = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
 /**
  * Per-serving calories and macros, like a deli's nutrition card: calories big,
  * then protein / carbs / fat with a bar showing where the calories come from.
+ * When each ingredient line has its own estimate, the numbers respond: split
+ * it more ways, build a chicken or lamb plate, leave the cheddar out.
  */
-export function NutritionPanel({ nutrition }: { nutrition: Nutrition }) {
+export function NutritionPanel(props: {
+  nutrition: Nutrition;
+  ingredients: string[];
+  lines?: LineNutrition[];
+  servings?: number;
+}) {
+  const plate = usePlate(props.ingredients, props.lines, props.servings);
+  const nutrition: Nutrition = plate?.nutrition ?? props.nutrition;
   const parts = MACROS.map((m) => ({ ...m, grams: nutrition[m.key] }));
   const known = parts.filter((p) => typeof p.grams === "number");
   const energy = known.map((p) => (p.grams as number) * KCAL[p.key]);
@@ -50,7 +60,11 @@ export function NutritionPanel({ nutrition }: { nutrition: Nutrition }) {
             <span className="sr-only">Estimated</span>
           </span>
         </div>
-        <span className="text-xs font-extrabold uppercase tracking-wide text-muted">Per serving</span>
+        <span
+          className={`text-xs font-extrabold uppercase tracking-wide ${plate?.changed ? "text-tomato" : "text-muted"}`}
+        >
+          {plateLabel(plate)}
+        </span>
       </div>
 
       <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-4 px-4 py-4">
@@ -100,6 +114,8 @@ export function NutritionPanel({ nutrition }: { nutrition: Nutrition }) {
           </p>
         </div>
       )}
+
+      {plate && <PlateControls plate={plate} ingredients={props.ingredients} />}
     </section>
   );
 }

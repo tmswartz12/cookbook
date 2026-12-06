@@ -2,7 +2,8 @@ import { Icon } from "../components/Icon";
 import { macroCalories } from "../components/NutritionPanel";
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import type { CloudImage, RecipeInput } from "@shared/types";
+import type { CloudImage, LineNutrition, RecipeInput } from "@shared/types";
+import { missingLines } from "@shared/nutritionMath";
 import {
   errorMessage,
   useCreateRecipe,
@@ -336,6 +337,7 @@ export function RecipeFormPage({ mode }: Props) {
       <fieldset className="rounded-2xl border-2 border-ink bg-paper p-4">
         <legend className="px-1 font-display text-2xl uppercase leading-none">Nutrition per serving</legend>
         <p className="mb-3 text-sm text-muted">Optional. Fill in what you know.</p>
+        <LineNutritionNote lines={existing?.ingredientNutrition} ingredients={form.ingredients} />
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
           <NumberField label="Calories" value={form.calories} onChange={(v) => set("calories", v)} />
           <NumberField label="Protein (g)" value={form.protein} onChange={(v) => set("protein", v)} />
@@ -503,6 +505,26 @@ function NumberField(props: { label: string; value: string; onChange: (v: string
 }
 
 /** "Macros add up to ~X cal" — a quick sanity check against the calories box. */
+/**
+ * When Claude has estimated each ingredient line, the per-serving numbers are
+ * worked out from those lines on save, so say so (and which lines lost theirs).
+ */
+function LineNutritionNote(props: { lines?: LineNutrition[]; ingredients: string }) {
+  if (!props.lines?.length) return null;
+  const ingredients = props.ingredients
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const missing = missingLines(ingredients, props.lines).length;
+  return (
+    <p className="mb-3 rounded-xl border-2 border-ink bg-mustard/30 px-3 py-2 text-sm font-semibold">
+      {missing === 0
+        ? "These are worked out from each ingredient line's estimate and update with servings when you save."
+        : `${missing} ingredient ${missing === 1 ? "line has" : "lines have"} no estimate yet, so these numbers stay as typed. Ask Claude to estimate the new lines.`}
+    </p>
+  );
+}
+
 function MacroCheck({ form }: { form: FormState }) {
   const n = (s: string) => (s.trim() === "" ? undefined : Number(s));
   const fromMacros = macroCalories({ protein: n(form.protein), carbs: n(form.carbs), fat: n(form.fat) });

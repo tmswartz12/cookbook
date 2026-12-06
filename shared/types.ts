@@ -21,6 +21,21 @@ export interface Nutrition {
   fat?: number; // g
 }
 
+/**
+ * One ingredient line's nutrition, for the amount on that line (the whole
+ * recipe, not one serving). Macros in grams.
+ */
+export interface LineNutrition {
+  /** The ingredient line exactly as written. */
+  line: string;
+  calories: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  /** For build-your-plate recipes: the option this line belongs to ("Chicken"). */
+  choice?: string;
+}
+
 export interface Recipe {
   _id: string;
   title: string;
@@ -37,6 +52,8 @@ export interface Recipe {
   cookMinutes?: number;
   servings?: number;
   nutrition?: Nutrition; // per serving
+  /** Per-line estimates; when they cover every line, `nutrition` is their sum ÷ servings. */
+  ingredientNutrition?: LineNutrition[];
   rating?: number; // 1–5, the cooks' own rating
   makeAgain: boolean; // the fun "would we make this again?" flag
   notes?: string; // personal commentary, tweaks, "add more garlic"
@@ -114,6 +131,7 @@ export interface RecipeInput {
   cookMinutes?: number;
   servings?: number;
   nutrition?: Nutrition;
+  ingredientNutrition?: LineNutrition[];
   rating?: number;
   makeAgain?: boolean;
   notes?: string;

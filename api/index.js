@@ -114,6 +114,17 @@ var nutritionSchema = new Schema(
   },
   { _id: false }
 );
+var lineNutritionSchema = new Schema(
+  {
+    line: { type: String, required: true },
+    calories: { type: Number, min: 0, required: true },
+    protein: { type: Number, min: 0, required: true },
+    carbs: { type: Number, min: 0, required: true },
+    fat: { type: Number, min: 0, required: true },
+    choice: { type: String, trim: true }
+  },
+  { _id: false }
+);
 var recipeSchema = new Schema(
   {
     title: { type: String, required: true, trim: true },
@@ -130,6 +141,7 @@ var recipeSchema = new Schema(
     cookMinutes: { type: Number, min: 0 },
     servings: { type: Number, min: 0 },
     nutrition: { type: nutritionSchema, default: void 0 },
+    ingredientNutrition: { type: [lineNutritionSchema], default: void 0 },
     rating: { type: Number, min: 1, max: 5 },
     makeAgain: { type: Boolean, default: false },
     notes: { type: String },
@@ -172,6 +184,15 @@ var nutrition = import_zod.z.object({
   carbs: amount(2e3),
   fat: amount(2e3)
 }).strict().optional();
+var required = (max) => import_zod.z.number().min(0).max(max).transform((n) => Math.round(n * 10) / 10);
+var lineNutrition = import_zod.z.object({
+  line: import_zod.z.string().trim().min(1).max(500),
+  calories: required(5e4),
+  protein: required(5e3),
+  carbs: required(5e3),
+  fat: required(5e3),
+  choice: import_zod.z.string().trim().min(1).max(40).optional()
+}).strict();
 var base = {
   title: import_zod.z.string().trim().min(1, "Give it a title."),
   description: import_zod.z.string().trim().max(280).optional(),
@@ -186,6 +207,7 @@ var base = {
   cookMinutes: import_zod.z.number().int().min(0).max(1e5).optional(),
   servings: import_zod.z.number().int().min(0).max(1e3).optional(),
   nutrition,
+  ingredientNutrition: import_zod.z.array(lineNutrition).max(200).optional(),
   rating: import_zod.z.number().int().min(1).max(5).optional(),
   makeAgain: import_zod.z.boolean().default(false),
   notes: import_zod.z.string().trim().max(4e3).optional(),
@@ -388,6 +410,7 @@ function serializeRecipe(doc) {
     cookMinutes: doc.cookMinutes ?? void 0,
     servings: doc.servings ?? void 0,
     nutrition: cleanNutrition(doc.nutrition),
+    ingredientNutrition: cleanLines(doc.ingredientNutrition),
     rating: doc.rating ?? void 0,
     makeAgain: Boolean(doc.makeAgain),
     notes: doc.notes ?? void 0,
@@ -420,10 +443,100 @@ function cleanNutrition(n) {
   }
   return Object.keys(out).length > 0 ? out : void 0;
 }
+function cleanLines(lines) {
+  if (!Array.isArray(lines) || lines.length === 0) return void 0;
+  return lines.map((l) => ({
+    line: l.line,
+    calories: l.calories,
+    protein: l.protein,
+    carbs: l.carbs,
+    fat: l.fat,
+    ...l.choice ? { choice: l.choice } : {}
+  }));
+}
 function toISO(value) {
   if (value instanceof Date) return value.toISOString();
   if (typeof value === "string") return value;
   return "";
+}
+
+// shared/sections.ts
+var MAX_TITLE = 60;
+function sectionTitle(line) {
+  const text = line.trim();
+  if (!text.endsWith(":") || text.length > MAX_TITLE) return null;
+  const name = text.slice(0, -1).trim();
+  return name || null;
+}
+function stepItems(steps) {
+  const out = [];
+  let section;
+  for (const line of steps) {
+    const title = sectionTitle(line);
+    if (title) section = title;
+    else out.push({ text: line, number: out.length + 1, section });
+  }
+  return out;
+}
+function withoutTitles(lines) {
+  return lines.filter((line) => sectionTitle(line) === null);
+}
+
+// shared/nutritionMath.ts
+var ZERO = { calories: 0, protein: 0, carbs: 0, fat: 0 };
+function alignLines(ingredients, entries) {
+  const unused = [...entries];
+  return ingredients.map((line) => {
+    if (sectionTitle(line)) return null;
+    const i = unused.findIndex((e) => e.line.trim() === line.trim());
+    return i === -1 ? null : unused.splice(i, 1)[0];
+  });
+}
+function coversAll(ingredients, aligned) {
+  return ingredients.every((line, i) => sectionTitle(line) !== null || aligned[i] !== null);
+}
+function missingLines(ingredients, entries) {
+  const aligned = alignLines(ingredients, entries);
+  return ingredients.filter((line, i) => sectionTitle(line) === null && aligned[i] === null);
+}
+function addLine(total, line, share) {
+  return {
+    calories: total.calories + line.calories * share,
+    protein: total.protein + line.protein * share,
+    carbs: total.carbs + line.carbs * share,
+    fat: total.fat + line.fat * share
+  };
+}
+function choicesOf(entries) {
+  const out = [];
+  for (const e of entries) if (e?.choice && !out.includes(e.choice)) out.push(e.choice);
+  return out;
+}
+function plateShare(entry, opts, choices) {
+  if (!entry.choice || opts.choice === null || choices.length < 2) return 1 / opts.plates;
+  if (entry.choice !== opts.choice) return 0;
+  return choices.length / opts.plates;
+}
+function plateTotals(aligned, opts) {
+  const choices = choicesOf(aligned);
+  return aligned.reduce((total, entry, i) => {
+    if (!entry || opts.skip?.has(i)) return total;
+    return addLine(total, entry, plateShare(entry, opts, choices));
+  }, ZERO);
+}
+function roundNutrition(t) {
+  return {
+    calories: Math.round(t.calories / 5) * 5,
+    protein: Math.round(t.protein),
+    carbs: Math.round(t.carbs),
+    fat: Math.round(t.fat)
+  };
+}
+function servingFromLines(ingredients, entries, servings) {
+  if (!servings || servings <= 0 || entries.length === 0) return null;
+  const aligned = alignLines(ingredients, entries);
+  if (!coversAll(ingredients, aligned)) return null;
+  return roundNutrition(plateTotals(aligned, { plates: servings, choice: null }));
 }
 
 // server/services/recipeService.ts
@@ -486,10 +599,19 @@ function isSlugConflict(err) {
   return e?.code === 11e3 && Boolean(e?.keyPattern?.slug);
 }
 var SLUG_CONFLICT = "A recipe with a similar name already exists.";
+function syncLineNutrition(doc) {
+  const entries = doc.ingredientNutrition ?? [];
+  if (entries.length === 0) return;
+  const ingredients = doc.ingredients ?? [];
+  const kept = alignLines(ingredients, entries).filter((e) => e !== null);
+  doc.set("ingredientNutrition", kept.length > 0 ? kept : void 0);
+  const serving = servingFromLines(ingredients, kept, doc.servings ?? void 0);
+  if (serving) doc.set("nutrition", serving);
+}
 async function createRecipe(data, createdBy) {
   try {
     const slug = await uniqueSlug(data.title);
-    const doc = await Recipe.create({
+    const doc = new Recipe({
       ...data,
       slug,
       tags: normalizeTags(data.tags),
@@ -498,6 +620,8 @@ async function createRecipe(data, createdBy) {
       recommendedBy: cleanRecommendedBy(data.recommendedBy),
       createdBy
     });
+    syncLineNutrition(doc);
+    await doc.save();
     return serializeRecipe(doc.toObject());
   } catch (err) {
     if (isSlugConflict(err)) throw new RecipeError(409, SLUG_CONFLICT);
@@ -528,6 +652,7 @@ async function updateRecipe(id, data) {
         existing.set(key, value);
       }
     }
+    syncLineNutrition(existing);
     await existing.save();
     return serializeRecipe(existing.toObject());
   } catch (err) {
@@ -795,28 +920,6 @@ var import_express5 = require("express");
 var import_node_fs = require("node:fs");
 var import_node_path = require("node:path");
 
-// shared/sections.ts
-var MAX_TITLE = 60;
-function sectionTitle(line) {
-  const text = line.trim();
-  if (!text.endsWith(":") || text.length > MAX_TITLE) return null;
-  const name = text.slice(0, -1).trim();
-  return name || null;
-}
-function stepItems(steps) {
-  const out = [];
-  let section;
-  for (const line of steps) {
-    const title = sectionTitle(line);
-    if (title) section = title;
-    else out.push({ text: line, number: out.length + 1, section });
-  }
-  return out;
-}
-function withoutTitles(lines) {
-  return lines.filter((line) => sectionTitle(line) === null);
-}
-
 // shared/recipeSchema.ts
 var SCHEMA_IMAGE_TRANSFORMS = [
   "f_jpg,q_auto,c_fill,w_1200,h_1200,g_auto",
@@ -923,10 +1026,10 @@ function loadShell() {
 
     <!-- Google Identity Services (used by the editor sign-in flow) -->
     <script src="https://accounts.google.com/gsi/client" async defer></script>
-    <script type="module" crossorigin src="/assets/index-NXCzAKs1.js"></script>
+    <script type="module" crossorigin src="/assets/index-DfVKaAyL.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/react-jbB1VXXT.js">
     <link rel="modulepreload" crossorigin href="/assets/query-BsKOxXyf.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-DXvtXIa9.css">
+    <link rel="stylesheet" crossorigin href="/assets/index-BQ7MWDJ_.css">
   </head>
   <body>
     <div id="root"></div>
@@ -1073,6 +1176,18 @@ var recipeFields = {
   proteinGrams: import_zod2.z.coerce.number().min(0).optional().describe("Estimated protein per serving, in grams."),
   carbsGrams: import_zod2.z.coerce.number().min(0).optional().describe("Estimated carbohydrates per serving, in grams."),
   fatGrams: import_zod2.z.coerce.number().min(0).optional().describe("Estimated fat per serving, in grams."),
+  ingredientNutrition: import_zod2.z.array(
+    import_zod2.z.object({
+      line: import_zod2.z.string().describe("The ingredient line, copied exactly."),
+      calories: import_zod2.z.coerce.number().min(0),
+      proteinGrams: import_zod2.z.coerce.number().min(0),
+      carbsGrams: import_zod2.z.coerce.number().min(0),
+      fatGrams: import_zod2.z.coerce.number().min(0),
+      choice: import_zod2.z.string().max(40).optional().describe('Only for build-your-plate recipes: the option this line belongs to, e.g. "Chicken".')
+    })
+  ).max(200).optional().describe(
+    "Nutrition for each ingredient line, for the whole amount on that line (not per serving). The site adds these up for the per-serving numbers and lets visitors skip lines or change the split."
+  ),
   rating: import_zod2.z.number().int().min(1).max(5).optional().describe("The cooks' own 1-5 rating."),
   makeAgain: import_zod2.z.boolean().optional().describe(`"We'd make this again" heart.`),
   notes: import_zod2.z.string().max(4e3).optional().describe("Their tweaks and commentary, in their words."),
@@ -1082,13 +1197,25 @@ var recipeFields = {
   cookedFor: import_zod2.z.array(import_zod2.z.string()).optional().describe("Names of the people they cooked for.")
 };
 var NUTRITION_KEYS = ["calories", "proteinGrams", "carbsGrams", "fatGrams"];
-var NUTRITION_HOW = "Work out calories, proteinGrams, carbsGrams and fatGrams per serving yourself: total each ingredient's nutrition (standard values, raw weights, typical brands), divide by servings, and round (calories to the nearest 5, grams to whole numbers). Count oil and butter used for cooking; leave out salt, water and garnishes. If servings is missing, assume a sensible number, set servings to it, and say so. Protein\xD74 + carbs\xD74 + fat\xD79 should land within about 10% of the calories. Show the cooks the numbers with your main assumptions in one line.";
+var NUTRITION_HOW = "Estimate it line by line in ingredientNutrition: one entry per ingredient line (not section titles), with the line copied exactly and calories, proteinGrams, carbsGrams and fatGrams for the whole amount on that line (standard values, raw weights, typical brands; for oil, butter or a marinade, only what ends up eaten). Salt, water and garnishes are 0. For a build-your-plate dish (chicken or lamb), set choice on the lines that belong to one option; plates are assumed to split evenly between the options. The site adds the lines up and divides by servings, so the per-serving fields (calories, proteinGrams...) aren't needed. If servings is missing, assume a sensible number, set servings to it, and say so. Each line's protein\xD74 + carbs\xD74 + fat\xD79 should land within about 10% of its calories. Show the cooks the per-serving total with your main assumptions in one line.";
 function macroMismatch(n) {
   if (!n || typeof n.calories !== "number" || n.calories <= 0) return void 0;
   if ([n.protein, n.carbs, n.fat].some((v) => typeof v !== "number")) return void 0;
   const fromMacros = n.protein * 4 + n.carbs * 4 + n.fat * 9;
   if (Math.abs(fromMacros - n.calories) / n.calories <= 0.15) return void 0;
   return `Protein, carbs and fat add up to about ${Math.round(fromMacros)} cal, but calories is ${n.calories}. Check the estimate and send corrected numbers with update_recipe.`;
+}
+function nutritionCheck(r) {
+  const lines = r.ingredientNutrition ?? [];
+  if (lines.length === 0) {
+    return "This recipe has no line-by-line nutrition. Estimate each ingredient line and send ingredientNutrition with update_recipe.";
+  }
+  const missing = missingLines(r.ingredients, lines);
+  if (missing.length > 0) {
+    return `These ingredient lines have no nutrition estimate, so the per-serving numbers weren't recalculated: ${missing.map((l) => `"${l}"`).join(", ")}. Send ingredientNutrition entries for them with update_recipe.`;
+  }
+  if (!r.servings) return "Set servings so the per-serving numbers can be worked out from the lines.";
+  return macroMismatch(r.nutrition);
 }
 function toBody(input) {
   const {
@@ -1098,10 +1225,23 @@ function toBody(input) {
     proteinGrams,
     carbsGrams,
     fatGrams,
+    ingredientNutrition,
     ...rest
   } = input;
   const body = {};
   for (const [k, v] of Object.entries(rest)) if (v !== void 0) body[k] = v;
+  if (ingredientNutrition !== void 0) {
+    body.ingredientNutrition = ingredientNutrition.map(
+      (e) => ({
+        line: e.line,
+        calories: e.calories,
+        protein: e.proteinGrams,
+        carbs: e.carbsGrams,
+        fat: e.fatGrams,
+        ...e.choice?.trim() ? { choice: e.choice.trim() } : {}
+      })
+    );
+  }
   const nutrition2 = { calories, protein: proteinGrams, carbs: carbsGrams, fat: fatGrams };
   if (Object.values(nutrition2).some((v) => v !== void 0)) {
     body.nutrition = Object.fromEntries(
@@ -1178,7 +1318,7 @@ function createMcpServer(editorEmail2, origin) {
     "create_recipe",
     {
       title: "Add a recipe",
-      description: `Add a recipe to ${SITE_NAME}. It goes live on the public site right away. Before calling: check list_recipes for a duplicate and list_tags for tags to reuse, then show the cooks the full recipe (title, ingredients, steps, tags, notes) and get their OK. Keep their own wording for notes. Always include estimated nutrition: ${NUTRITION_HOW} ${who} Returns the new recipe's link; photos can be added with add_photo (a public image link) or on the site's edit page.`,
+      description: `Add a recipe to ${SITE_NAME}. It goes live on the public site right away. Before calling: check list_recipes for a duplicate and list_tags for tags to reuse, then show the cooks the full recipe (title, ingredients, steps, tags, notes) and get their OK. Keep their own wording for notes. Always include nutrition: ${NUTRITION_HOW} ${who} Returns the new recipe's link; photos can be added with add_photo (a public image link) or on the site's edit page.`,
       inputSchema: recipeFields
     },
     async (input) => {
@@ -1186,7 +1326,7 @@ function createMcpServer(editorEmail2, origin) {
       if (!parsed.success) return refuse("Some fields need fixing.", zodFields(parsed.error));
       try {
         const recipe = await createRecipe(parsed.data, editorEmail2);
-        const check = recipe.nutrition?.calories === void 0 ? "No nutrition was sent. Estimate it from the ingredients and add it now with update_recipe." : macroMismatch(recipe.nutrition);
+        const check = nutritionCheck(recipe);
         return json({ created: summary(recipe, origin), ...check && { nutritionCheck: check } });
       } catch (err) {
         if (err instanceof RecipeError) return refuse(err.message);
@@ -1198,13 +1338,26 @@ function createMcpServer(editorEmail2, origin) {
     "update_recipe",
     {
       title: "Edit a recipe",
-      description: `Change an existing recipe by slug. Send only the fields that change; a list field (ingredients, steps, tags, cookedFor) replaces the whole list, so send the full new list. Retitling changes the slug and link. Confirm the change with the cooks first. Whenever ingredients or servings change, re-estimate nutrition for the new recipe and send all four numbers in the same call: ${NUTRITION_HOW} ${who}`,
+      description: `Change an existing recipe by slug. Send only the fields that change; a list field (ingredients, steps, tags, cookedFor) replaces the whole list, so send the full new list. Retitling changes the slug and link. Confirm the change with the cooks first. ingredientNutrition entries are matched by line: the ones you send replace any for the same line, the rest are kept, and entries for lines no longer in the recipe are dropped. Whenever ingredients change, send entries for every new or reworded line in the same call. Nutrition: ${NUTRITION_HOW} ${who}`,
       inputSchema: { slug: import_zod2.z.string(), ...recipeFieldsPartial() }
     },
     async ({ slug, ...input }) => {
-      const existing = await Recipe.findOne({ slug }).select("_id nutrition").lean();
+      const existing = await Recipe.findOne({ slug }).select("_id nutrition ingredientNutrition").lean();
       if (!existing) return refuse("No recipe with that slug.");
       const body = toBody(input);
+      if (Array.isArray(body.ingredientNutrition) && existing.ingredientNutrition?.length) {
+        const sent = body.ingredientNutrition;
+        const sentLines = new Set(sent.map((e) => e.line.trim()));
+        const kept = existing.ingredientNutrition.filter((e) => !sentLines.has(e.line.trim())).map(({ line, calories, protein, carbs, fat, choice }) => ({
+          line,
+          calories,
+          protein,
+          carbs,
+          fat,
+          ...choice ? { choice } : {}
+        }));
+        body.ingredientNutrition = [...kept, ...sent];
+      }
       if (body.nutrition && existing.nutrition) {
         const kept = Object.fromEntries(
           Object.entries(existing.nutrition).filter(([, v]) => typeof v === "number")
@@ -1217,8 +1370,9 @@ function createMcpServer(editorEmail2, origin) {
         const recipe = await updateRecipe(String(existing._id), parsed.data);
         if (!recipe) return refuse("No recipe with that slug.");
         const recipeChanged = input.ingredients !== void 0 || input.servings !== void 0;
-        const sentNutrition = NUTRITION_KEYS.some((k) => input[k] !== void 0);
-        const check = recipeChanged && !sentNutrition ? "Ingredients or servings changed but nutrition wasn't updated. Re-estimate it for the new recipe and send it with update_recipe." : macroMismatch(recipe.nutrition);
+        const sentNutrition = input.ingredientNutrition !== void 0 || NUTRITION_KEYS.some((k) => input[k] !== void 0);
+        const hasLines = (recipe.ingredientNutrition?.length ?? 0) > 0;
+        const check = recipeChanged && !sentNutrition && !hasLines ? "Ingredients or servings changed but nutrition wasn't updated. Estimate each ingredient line and send ingredientNutrition with update_recipe." : nutritionCheck(recipe);
         return json({ updated: summary(recipe, origin), ...check && { nutritionCheck: check } });
       } catch (err) {
         if (err instanceof RecipeError) return refuse(err.message);

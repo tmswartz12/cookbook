@@ -13,6 +13,9 @@ import { IngredientList } from "../components/IngredientList";
 import { StepList } from "../components/StepList";
 import { CookingSlides } from "../components/CookingSlides";
 import { useIngredientChecklist } from "../hooks/useIngredientChecklist";
+import { useTimers } from "../hooks/useTimers";
+import { useDinnerPlan, useStepSmarts } from "../hooks/useStepSmarts";
+import { TimerTray } from "../components/TimerTray";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { useWakeLock } from "../hooks/useWakeLock";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
@@ -20,6 +23,8 @@ import { DETAIL_HERO, GALLERY_THUMB } from "../api/cloudinary";
 import { Icon, type IconName } from "../components/Icon";
 import { MakeAgainBadge, shortDate } from "../components/RecipeCard";
 import { NutritionPanel, hasNutrition } from "../components/NutritionPanel";
+
+const NONE: string[] = [];
 
 export function RecipePage() {
   const { slug = "" } = useParams();
@@ -34,6 +39,9 @@ export function RecipePage() {
   const isDesktop = useMediaQuery("(min-width: 768px)");
   const [slide, setSlide] = useState(0);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const smarts = useStepSmarts(recipe?.ingredients ?? NONE, recipe?.steps ?? NONE);
+  const timers = useTimers();
+  const dinner = useDinnerPlan(smarts.total);
 
   // Per-recipe browser-tab title (resets to the site title on unmount).
   useDocumentTitle(recipe ? `${recipe.title} — ${SITE_NAME}` : null);
@@ -235,7 +243,14 @@ export function RecipePage() {
             </p>
           )}
 
-          {hasNutrition(recipe.nutrition) && <NutritionPanel nutrition={recipe.nutrition} />}
+          {hasNutrition(recipe.nutrition) && (
+            <NutritionPanel
+              nutrition={recipe.nutrition}
+              ingredients={recipe.ingredients}
+              lines={recipe.ingredientNutrition}
+              servings={recipe.servings}
+            />
+          )}
 
           {/* Notes — a ticket pinned under the title */}
           {recipe.notes && (
@@ -270,7 +285,13 @@ export function RecipePage() {
           servings={recipe.servings}
           checklist={checklist}
         />
-        <StepList steps={recipe.steps} cooking={cooking && isDesktop} />
+        <StepList
+          steps={recipe.steps}
+          ingredients={recipe.ingredients}
+          scale={checklist.scale}
+          {...{ smarts, timers, dinner }}
+          cooking={cooking && isDesktop}
+        />
       </div>
 
       {/* Source */}
@@ -292,9 +313,8 @@ export function RecipePage() {
         <CookingSlides
           title={recipe.title}
           ingredients={recipe.ingredients}
-          steps={recipe.steps}
           servings={recipe.servings}
-          checklist={checklist}
+          {...{ checklist, smarts, timers, dinner }}
           index={slide}
           onIndexChange={setSlide}
           onClose={() => {
@@ -305,6 +325,8 @@ export function RecipePage() {
           wakeLockSupported={wakeLockSupported}
         />
       )}
+
+      <TimerTray timers={timers} raised={cooking && !isDesktop} />
 
       {lightboxIndex !== null && photos.length > 0 && (
         <Lightbox

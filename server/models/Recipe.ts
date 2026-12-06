@@ -32,6 +32,19 @@ const nutritionSchema = new Schema(
   { _id: false },
 );
 
+// One ingredient line's nutrition, for the whole amount on the line.
+const lineNutritionSchema = new Schema(
+  {
+    line: { type: String, required: true },
+    calories: { type: Number, min: 0, required: true },
+    protein: { type: Number, min: 0, required: true },
+    carbs: { type: Number, min: 0, required: true },
+    fat: { type: Number, min: 0, required: true },
+    choice: { type: String, trim: true },
+  },
+  { _id: false },
+);
+
 const recipeSchema = new Schema(
   {
     title: { type: String, required: true, trim: true },
@@ -48,6 +61,7 @@ const recipeSchema = new Schema(
     cookMinutes: { type: Number, min: 0 },
     servings: { type: Number, min: 0 },
     nutrition: { type: nutritionSchema, default: undefined },
+    ingredientNutrition: { type: [lineNutritionSchema], default: undefined },
     rating: { type: Number, min: 1, max: 5 },
     makeAgain: { type: Boolean, default: false },
     notes: { type: String },

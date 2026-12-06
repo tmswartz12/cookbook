@@ -1,7 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { stepItems, type StepItem } from "@shared/sections";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { StepItem } from "@shared/sections";
 import { formatAmount } from "../lib/scaleIngredient";
 import type { IngredientChecklist } from "../hooks/useIngredientChecklist";
+import type { Timers } from "../hooks/useTimers";
+import { clockTime, type DinnerPlan, type StepSmarts } from "../hooks/useStepSmarts";
+import { DinnerPlanner, StepNeeds, StepText } from "./StepAids";
 import { useSwipe } from "../hooks/useSwipe";
 import { IngredientItems, ScaleChips } from "./IngredientList";
 import { Icon } from "./Icon";
@@ -10,9 +13,11 @@ import { BennyMark } from "./Logo";
 interface Props {
   title: string;
   ingredients: string[];
-  steps: string[];
   servings?: number;
   checklist: IngredientChecklist;
+  smarts: StepSmarts;
+  timers: Timers;
+  dinner: DinnerPlan;
   /** 0 = ingredients, 1..N = that step (section titles don't count), N + 1 = done. */
   index: number;
   onIndexChange: (index: number) => void;
@@ -25,9 +30,9 @@ interface Props {
  * step, done). Swipe or tap Back/Next; the phone's back gesture closes it.
  */
 export function CookingSlides(props: Props) {
-  const { title, ingredients, steps, servings, checklist, index, onIndexChange } = props;
+  const { title, ingredients, servings, checklist, smarts, timers, dinner, index, onIndexChange } = props;
   // Section titles ("Sauce:") aren't slides; each step shows its section instead.
-  const items = useMemo(() => stepItems(steps), [steps]);
+  const { items } = smarts;
   const last = items.length + 1;
   const close = useCloseOnBack(props.onClose);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -94,10 +99,20 @@ export function CookingSlides(props: Props) {
         aria-live="polite"
       >
         {index === 0 && (
-          <IngredientsSlide {...{ ingredients, servings, checklist }} wakeLock={props.wakeLockSupported} />
+          <IngredientsSlide
+            {...{ ingredients, servings, checklist, dinner }}
+            wakeLock={props.wakeLockSupported}
+          />
         )}
         {index > 0 && index < last && (
-          <StepSlide item={items[index - 1]} total={items.length} />
+          <StepSlide
+            item={items[index - 1]}
+            total={items.length}
+            timers={timers}
+            startsAt={dinner.stepTime(smarts.offsets[index - 1])}
+            needs={smarts.uses[index - 1].map((k) => ingredients[k])}
+            scale={checklist.scale}
+          />
         )}
         {index === last && (
           <DoneSlide onRestart={() => onIndexChange(1)} onClose={close} />
@@ -132,6 +147,7 @@ function IngredientsSlide(props: {
   ingredients: string[];
   servings?: number;
   checklist: IngredientChecklist;
+  dinner: DinnerPlan;
   wakeLock: boolean;
 }) {
   const { ingredients, servings, checklist } = props;
@@ -145,6 +161,9 @@ function IngredientsSlide(props: {
           <span className="text-muted">Serves {formatAmount(servings * checklist.scale)}</span>
         ) : null}
       </div>
+      <div className="mt-4">
+        <DinnerPlanner dinner={props.dinner} />
+      </div>
       <div className="mt-5">
         <IngredientItems ingredients={ingredients} checklist={checklist} large />
       </div>
@@ -157,8 +176,16 @@ function IngredientsSlide(props: {
   );
 }
 
-function StepSlide({ item, total }: { item: StepItem; total: number }) {
-  const { number, text, section } = item;
+function StepSlide(props: {
+  item: StepItem;
+  total: number;
+  timers: Timers;
+  /** When to start this step for the chosen dinner time, if one is set. */
+  startsAt: number | null;
+  needs: string[];
+  scale: number;
+}) {
+  const { number, text, section } = props.item;
   return (
     <>
       {section && (
@@ -170,9 +197,21 @@ function StepSlide({ item, total }: { item: StepItem; total: number }) {
         <span className="grid h-20 w-20 flex-none place-items-center rounded-full border-[3px] border-ink bg-tomato font-display text-5xl leading-none text-paper shadow-sticker">
           {number}
         </span>
-        <p className="pb-1 text-sm font-extrabold uppercase tracking-[0.12em] text-muted">of {total} steps</p>
+        <div className="pb-1">
+          {props.startsAt !== null && (
+            <p className="font-display text-2xl uppercase leading-none text-tomato">
+              {clockTime(props.startsAt)}
+            </p>
+          )}
+          <p className="text-sm font-extrabold uppercase tracking-[0.12em] text-muted">
+            of {props.total} steps
+          </p>
+        </div>
       </div>
-      <p className="mt-6 text-[1.65rem] font-medium leading-snug text-ink">{text}</p>
+      <p className="mt-6 text-[1.65rem] font-medium leading-snug text-ink">
+        <StepText text={text} step={number} timers={props.timers} />
+      </p>
+      <StepNeeds lines={props.needs} scale={props.scale} large />
     </>
   );
 }

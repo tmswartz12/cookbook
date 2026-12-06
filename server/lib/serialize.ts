@@ -19,6 +19,7 @@ export function serializeRecipe(doc: any): RecipeType {
     cookMinutes: doc.cookMinutes ?? undefined,
     servings: doc.servings ?? undefined,
     nutrition: cleanNutrition(doc.nutrition),
+    ingredientNutrition: cleanLines(doc.ingredientNutrition),
     rating: doc.rating ?? undefined,
     makeAgain: Boolean(doc.makeAgain),
     notes: doc.notes ?? undefined,
@@ -58,6 +59,20 @@ function cleanNutrition(n: any): RecipeType["nutrition"] {
     if (typeof n[k] === "number") out[k] = n[k];
   }
   return Object.keys(out).length > 0 ? out : undefined;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function cleanLines(lines: any): RecipeType["ingredientNutrition"] {
+  if (!Array.isArray(lines) || lines.length === 0) return undefined;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return lines.map((l: any) => ({
+    line: l.line,
+    calories: l.calories,
+    protein: l.protein,
+    carbs: l.carbs,
+    fat: l.fat,
+    ...(l.choice ? { choice: l.choice } : {}),
+  }));
 }
 
 function toISO(value: unknown): string {

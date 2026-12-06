@@ -12,7 +12,8 @@ import {
   updateRecipe,
 } from "../services/recipeService";
 import { SITE_NAME } from "@shared/share";
-import type { CloudImage, Recipe as RecipeType } from "@shared/types";
+import { missingLines } from "@shared/nutritionMath";
+import type { CloudImage, LineNutrition, Recipe as RecipeType } from "@shared/types";
 
 /**
  * The cookbook's MCP server, bound to one signed-in editor (Tyler or Sarah).
@@ -77,6 +78,26 @@ const recipeFields = {
   proteinGrams: z.coerce.number().min(0).optional().describe("Estimated protein per serving, in grams."),
   carbsGrams: z.coerce.number().min(0).optional().describe("Estimated carbohydrates per serving, in grams."),
   fatGrams: z.coerce.number().min(0).optional().describe("Estimated fat per serving, in grams."),
+  ingredientNutrition: z
+    .array(
+      z.object({
+        line: z.string().describe("The ingredient line, copied exactly."),
+        calories: z.coerce.number().min(0),
+        proteinGrams: z.coerce.number().min(0),
+        carbsGrams: z.coerce.number().min(0),
+        fatGrams: z.coerce.number().min(0),
+        choice: z
+          .string()
+          .max(40)
+          .optional()
+          .describe('Only for build-your-plate recipes: the option this line belongs to, e.g. "Chicken".'),
+      }),
+    )
+    .max(200)
+    .optional()
+    .describe(
+      "Nutrition for each ingredient line, for the whole amount on that line (not per serving). The site adds these up for the per-serving numbers and lets visitors skip lines or change the split.",
+    ),
   rating: z.number().int().min(1).max(5).optional().describe("The cooks' own 1-5 rating."),
   makeAgain: z.boolean().optional().describe('"We\'d make this again" heart.'),
   notes: z.string().max(4000).optional().describe("Their tweaks and commentary, in their words."),
@@ -90,7 +111,7 @@ const NUTRITION_KEYS = ["calories", "proteinGrams", "carbsGrams", "fatGrams"] as
 
 // How Claude should work out nutrition. The site labels these numbers "Est.".
 const NUTRITION_HOW =
-  "Work out calories, proteinGrams, carbsGrams and fatGrams per serving yourself: total each ingredient's nutrition (standard values, raw weights, typical brands), divide by servings, and round (calories to the nearest 5, grams to whole numbers). Count oil and butter used for cooking; leave out salt, water and garnishes. If servings is missing, assume a sensible number, set servings to it, and say so. Protein×4 + carbs×4 + fat×9 should land within about 10% of the calories. Show the cooks the numbers with your main assumptions in one line.";
+  "Estimate it line by line in ingredientNutrition: one entry per ingredient line (not section titles), with the line copied exactly and calories, proteinGrams, carbsGrams and fatGrams for the whole amount on that line (standard values, raw weights, typical brands; for oil, butter or a marinade, only what ends up eaten). Salt, water and garnishes are 0. For a build-your-plate dish (chicken or lamb), set choice on the lines that belong to one option; plates are assumed to split evenly between the options. The site adds the lines up and divides by servings, so the per-serving fields (calories, proteinGrams...) aren't needed. If servings is missing, assume a sensible number, set servings to it, and say so. Each line's protein×4 + carbs×4 + fat×9 should land within about 10% of its calories. Show the cooks the per-serving total with your main assumptions in one line.";
 
 type Nutr = { calories?: number; protein?: number; carbs?: number; fat?: number };
 
@@ -101,6 +122,20 @@ function macroMismatch(n: Nutr | undefined): string | undefined {
   const fromMacros = n.protein! * 4 + n.carbs! * 4 + n.fat! * 9;
   if (Math.abs(fromMacros - n.calories) / n.calories <= 0.15) return undefined;
   return `Protein, carbs and fat add up to about ${Math.round(fromMacros)} cal, but calories is ${n.calories}. Check the estimate and send corrected numbers with update_recipe.`;
+}
+
+/** What to tell Claude about a saved recipe's nutrition, if anything needs doing. */
+function nutritionCheck(r: RecipeType): string | undefined {
+  const lines = r.ingredientNutrition ?? [];
+  if (lines.length === 0) {
+    return "This recipe has no line-by-line nutrition. Estimate each ingredient line and send ingredientNutrition with update_recipe.";
+  }
+  const missing = missingLines(r.ingredients, lines);
+  if (missing.length > 0) {
+    return `These ingredient lines have no nutrition estimate, so the per-serving numbers weren't recalculated: ${missing.map((l) => `"${l}"`).join(", ")}. Send ingredientNutrition entries for them with update_recipe.`;
+  }
+  if (!r.servings) return "Set servings so the per-serving numbers can be worked out from the lines.";
+  return macroMismatch(r.nutrition);
 }
 
 type RecipeFields = { [K in keyof typeof recipeFields]?: z.infer<(typeof recipeFields)[K]> };
@@ -114,10 +149,23 @@ function toBody(input: RecipeFields): Record<string, unknown> {
     proteinGrams,
     carbsGrams,
     fatGrams,
+    ingredientNutrition,
     ...rest
   } = input;
   const body: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(rest)) if (v !== undefined) body[k] = v;
+  if (ingredientNutrition !== undefined) {
+    body.ingredientNutrition = ingredientNutrition.map(
+      (e): LineNutrition => ({
+        line: e.line,
+        calories: e.calories,
+        protein: e.proteinGrams,
+        carbs: e.carbsGrams,
+        fat: e.fatGrams,
+        ...(e.choice?.trim() ? { choice: e.choice.trim() } : {}),
+      }),
+    );
+  }
   // Per-serving nutrition is nested on the site; flat for Claude.
   const nutrition = { calories, protein: proteinGrams, carbs: carbsGrams, fat: fatGrams };
   if (Object.values(nutrition).some((v) => v !== undefined)) {
@@ -204,7 +252,7 @@ export function createMcpServer(editorEmail: string, origin: string): McpServer 
     "create_recipe",
     {
       title: "Add a recipe",
-      description: `Add a recipe to ${SITE_NAME}. It goes live on the public site right away. Before calling: check list_recipes for a duplicate and list_tags for tags to reuse, then show the cooks the full recipe (title, ingredients, steps, tags, notes) and get their OK. Keep their own wording for notes. Always include estimated nutrition: ${NUTRITION_HOW} ${who} Returns the new recipe's link; photos can be added with add_photo (a public image link) or on the site's edit page.`,
+      description: `Add a recipe to ${SITE_NAME}. It goes live on the public site right away. Before calling: check list_recipes for a duplicate and list_tags for tags to reuse, then show the cooks the full recipe (title, ingredients, steps, tags, notes) and get their OK. Keep their own wording for notes. Always include nutrition: ${NUTRITION_HOW} ${who} Returns the new recipe's link; photos can be added with add_photo (a public image link) or on the site's edit page.`,
       inputSchema: recipeFields,
     },
     async (input) => {
@@ -212,10 +260,7 @@ export function createMcpServer(editorEmail: string, origin: string): McpServer 
       if (!parsed.success) return refuse("Some fields need fixing.", zodFields(parsed.error));
       try {
         const recipe = await createRecipe(parsed.data, editorEmail);
-        const check =
-          recipe.nutrition?.calories === undefined
-            ? "No nutrition was sent. Estimate it from the ingredients and add it now with update_recipe."
-            : macroMismatch(recipe.nutrition);
+        const check = nutritionCheck(recipe);
         return json({ created: summary(recipe, origin), ...(check && { nutritionCheck: check }) });
       } catch (err) {
         if (err instanceof RecipeError) return refuse(err.message);
@@ -228,13 +273,31 @@ export function createMcpServer(editorEmail: string, origin: string): McpServer 
     "update_recipe",
     {
       title: "Edit a recipe",
-      description: `Change an existing recipe by slug. Send only the fields that change; a list field (ingredients, steps, tags, cookedFor) replaces the whole list, so send the full new list. Retitling changes the slug and link. Confirm the change with the cooks first. Whenever ingredients or servings change, re-estimate nutrition for the new recipe and send all four numbers in the same call: ${NUTRITION_HOW} ${who}`,
+      description: `Change an existing recipe by slug. Send only the fields that change; a list field (ingredients, steps, tags, cookedFor) replaces the whole list, so send the full new list. Retitling changes the slug and link. Confirm the change with the cooks first. ingredientNutrition entries are matched by line: the ones you send replace any for the same line, the rest are kept, and entries for lines no longer in the recipe are dropped. Whenever ingredients change, send entries for every new or reworded line in the same call. Nutrition: ${NUTRITION_HOW} ${who}`,
       inputSchema: { slug: z.string(), ...recipeFieldsPartial() },
     },
     async ({ slug, ...input }) => {
-      const existing = await Recipe.findOne({ slug }).select("_id nutrition").lean();
+      const existing = await Recipe.findOne({ slug })
+        .select("_id nutrition ingredientNutrition")
+        .lean();
       if (!existing) return refuse("No recipe with that slug.");
       const body = toBody(input);
+      // Line estimates merge by line: the sent ones win, the others stay.
+      if (Array.isArray(body.ingredientNutrition) && existing.ingredientNutrition?.length) {
+        const sent = body.ingredientNutrition as LineNutrition[];
+        const sentLines = new Set(sent.map((e) => e.line.trim()));
+        const kept = (existing.ingredientNutrition as LineNutrition[])
+          .filter((e) => !sentLines.has(e.line.trim()))
+          .map(({ line, calories, protein, carbs, fat, choice }) => ({
+            line,
+            calories,
+            protein,
+            carbs,
+            fat,
+            ...(choice ? { choice } : {}),
+          }));
+        body.ingredientNutrition = [...kept, ...sent];
+      }
       // Nutrition fields arrive one at a time: keep the ones not being changed.
       if (body.nutrition && existing.nutrition) {
         const kept = Object.fromEntries(
@@ -247,13 +310,15 @@ export function createMcpServer(editorEmail: string, origin: string): McpServer 
       try {
         const recipe = await updateRecipe(String(existing._id), parsed.data);
         if (!recipe) return refuse("No recipe with that slug.");
-        // Ingredients or servings changed but the numbers didn't: they're now stale.
+        // Ingredients or servings changed but no numbers came with them: they may be stale.
         const recipeChanged = input.ingredients !== undefined || input.servings !== undefined;
-        const sentNutrition = NUTRITION_KEYS.some((k) => input[k] !== undefined);
+        const sentNutrition =
+          input.ingredientNutrition !== undefined || NUTRITION_KEYS.some((k) => input[k] !== undefined);
+        const hasLines = (recipe.ingredientNutrition?.length ?? 0) > 0;
         const check =
-          recipeChanged && !sentNutrition
-            ? "Ingredients or servings changed but nutrition wasn't updated. Re-estimate it for the new recipe and send it with update_recipe."
-            : macroMismatch(recipe.nutrition);
+          recipeChanged && !sentNutrition && !hasLines
+            ? "Ingredients or servings changed but nutrition wasn't updated. Estimate each ingredient line and send ingredientNutrition with update_recipe."
+            : nutritionCheck(recipe);
         return json({ updated: summary(recipe, origin), ...(check && { nutritionCheck: check }) });
       } catch (err) {
         if (err instanceof RecipeError) return refuse(err.message);

@@ -11,10 +11,19 @@ export function Header() {
     <>
     <header className="sticky top-0 z-20 border-b border-herbsoft/40 bg-herb text-paper">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
-        <Link to="/" className="group flex flex-col leading-none">
-          <span className="font-hand text-xl text-saffron sm:text-2xl">made by</span>
-          <span className="-mt-1 font-display text-2xl font-semibold sm:text-3xl">
-            Tyler &amp; Sarah
+        <Link to="/" className="group flex items-center gap-2.5 sm:gap-3">
+          <img
+            src="/logo.svg"
+            alt=""
+            width={56}
+            height={56}
+            className="h-11 w-11 shrink-0 transition-transform group-hover:-rotate-6 sm:h-14 sm:w-14"
+          />
+          <span className="flex flex-col leading-none">
+            <span className="font-hand text-xl text-saffron sm:text-2xl">made by</span>
+            <span className="-mt-1 whitespace-nowrap font-display text-2xl font-semibold sm:text-3xl">
+              Tyler &amp; Sarah
+            </span>
           </span>
         </Link>
 
@@ -22,10 +31,10 @@ export function Header() {
           <button
             type="button"
             onClick={() => setSuggestOpen(true)}
-            className="rounded-full border border-paper/30 px-3 py-2 text-sm font-semibold
+            className="shrink-0 whitespace-nowrap rounded-full border border-paper/30 px-3 py-2 text-sm font-semibold
               text-paper/90 transition hover:border-paper/60 hover:text-paper"
           >
-            <span aria-hidden>✎</span> Suggest a recipe
+            <span aria-hidden>✎</span> Suggest<span className="hidden sm:inline"> a recipe</span>
           </button>
 
           {isEditor && (

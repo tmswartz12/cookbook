@@ -258,7 +258,7 @@ var import_cloudinary = require("cloudinary");
 // shared/share.ts
 var SITE_NAME = "Tyler & Sarah's Cookbook";
 var OG_IMAGE = "f_jpg,q_auto,c_fill,w_1200,h_630,g_auto";
-var BRAND_BADGE_ID = "cookbook/brand/og-badge-v1";
+var BRAND_BADGE_ID = "cookbook/brand/og-badge-v2";
 var OG_IMAGE_BRANDED = `${OG_IMAGE}/l_${BRAND_BADGE_ID.replace(/\//g, ":")}/c_scale,w_250/fl_layer_apply,g_south_east,x_28,y_22`;
 function cloudinaryUrl(cloudName, publicId, transform) {
   if (!cloudName) return "";
@@ -855,7 +855,7 @@ function loadShell() {
 
     <!-- Google Identity Services (used by the editor sign-in flow) -->
     <script src="https://accounts.google.com/gsi/client" async defer></script>
-    <script type="module" crossorigin src="/assets/index-DzDtsomx.js"></script>
+    <script type="module" crossorigin src="/assets/index-DG008X0-.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/react-BPVL5nM5.js">
     <link rel="modulepreload" crossorigin href="/assets/query-KSKm1GDn.js">
     <link rel="stylesheet" crossorigin href="/assets/index-CXPVKNMC.css">

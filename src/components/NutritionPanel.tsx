@@ -37,9 +37,18 @@ export function NutritionPanel({ nutrition }: { nutrition: Nutrition }) {
       aria-labelledby="nutrition-heading"
     >
       <div className="flex items-end justify-between gap-3 border-b-2 border-ink px-4 py-3">
-        <h2 id="nutrition-heading" className="font-display text-2xl uppercase leading-none">
-          Nutrition
-        </h2>
+        <div className="flex items-center gap-2.5">
+          <h2 id="nutrition-heading" className="font-display text-2xl uppercase leading-none">
+            Nutrition
+          </h2>
+          {/* Worked out from the ingredients, not measured. */}
+          <span
+            className="-rotate-3 rounded border-2 border-ink bg-mustard px-1.5 py-0.5 text-[0.65rem] font-extrabold uppercase leading-none tracking-[0.12em]"
+            title="Estimated from the ingredients"
+          >
+            Estimated
+          </span>
+        </div>
         <span className="text-xs font-extrabold uppercase tracking-wide text-muted">Per serving</span>
       </div>
 

@@ -177,35 +177,47 @@ export function RecipePage() {
           </dl>
 
           {recipe.tags.length > 0 && (
-            <div className="mt-5 flex flex-wrap gap-2">
+            // Hashtags, not buttons: one swipeable row on phones, wrapping on desktop.
+            <div className="no-scrollbar -ml-1.5 mt-4 flex gap-x-1 overflow-x-auto pr-6 [mask-image:linear-gradient(to_right,black_85%,transparent)] sm:flex-wrap sm:overflow-visible sm:pr-0 sm:[mask-image:none]">
               {recipe.tags.map((t) => (
-                <Link key={t} to={`/?tag=${encodeURIComponent(t)}`} className="chip">
+                <Link
+                  key={t}
+                  to={`/?tag=${encodeURIComponent(t)}`}
+                  className="shrink-0 whitespace-nowrap rounded-md px-1.5 py-1 text-[0.95rem] font-bold text-muted transition hover:bg-mustard/40 hover:text-ink"
+                >
+                  <span className="text-tomato">#</span>
                   {t}
                 </Link>
               ))}
             </div>
           )}
 
-          <div className="mt-6 flex flex-wrap gap-3">
+          {/* Phones: cook button full width, the rest in one even row. */}
+          <div className="mt-5 grid grid-cols-3 gap-2.5 sm:flex sm:flex-wrap sm:gap-3">
             <button
               type="button"
               onClick={() => setCooking((c) => !c)}
               aria-pressed={cooking}
-              className={`${cooking ? "btn-mustard" : "btn-primary"} min-h-[52px] px-6 text-lg`}
+              className={`${cooking ? "btn-mustard" : "btn-primary"} col-span-3 min-h-[52px] w-full justify-center px-6 text-lg sm:w-auto`}
             >
               <Icon name="flame" className="h-5 w-5" />
               {cookButtonLabel(cooking, isDesktop, slide)}
             </button>
-            <ShareButton title={share.title} text={share.description} url={share.url} />
+            <ShareButton
+              title={share.title}
+              text={share.description}
+              url={share.url}
+              className={`justify-center px-2 sm:px-5 ${isEditor ? "" : "col-span-3"}`}
+            />
             {isEditor && (
               <>
-                <Link to={`/recipe/${recipe.slug}/edit`} className="btn-secondary">
+                <Link to={`/recipe/${recipe.slug}/edit`} className="btn-secondary justify-center px-2 sm:px-5">
                   <Icon name="pencil" className="h-4 w-4" /> Edit
                 </Link>
                 <button
                   type="button"
                   onClick={handleDelete}
-                  className="btn-danger"
+                  className="btn-danger justify-center px-2 sm:px-5"
                   disabled={del.isPending}
                 >
                   <Icon name="trash" className="h-4 w-4" />

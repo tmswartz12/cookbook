@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "./AuthProvider";
 import { SuggestRecipeDrawer } from "./SuggestRecipeDrawer";
-import { BennyMark } from "./Logo";
+import { Wordmark } from "./Logo";
 import { Icon } from "./Icon";
 
 export function Header() {
@@ -13,16 +13,8 @@ export function Header() {
     <>
       <header className="sticky top-0 z-20 border-b-2 border-ink bg-tomato text-paper">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
-          <Link to="/" className="group flex min-w-0 items-center gap-2.5 sm:gap-3" aria-label="Tyler & Sarah's Cookbook, home">
-            <BennyMark className="h-11 w-11 shrink-0 transition-transform duration-200 group-hover:-rotate-12 sm:h-14 sm:w-14" />
-            <span className="flex min-w-0 flex-col leading-none">
-              <span className="truncate font-display text-[1.6rem] uppercase leading-none [text-shadow:2px_2px_0_#141414] sm:text-[2.1rem]">
-                Tyler &amp; Sarah's
-              </span>
-              <span className="mt-1 font-body text-[0.7rem] font-extrabold uppercase tracking-[0.18em] text-mustard sm:text-xs">
-                Cookbook<span className="hidden sm:inline"> · Benny approved</span>
-              </span>
-            </span>
+          <Link to="/" className="group block shrink-0" aria-label="Tyler & Sarah's Cookbook, home">
+            <Wordmark className="h-12 w-auto transition-transform duration-200 group-hover:-rotate-2 sm:h-[60px]" />
           </Link>
 
           <nav className="flex shrink-0 items-center gap-2 sm:gap-3">

@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-labelledby="t">
+  <title id="t">Tyler &amp; Benny's Cookbook</title>
+  <defs>
+    <path id="arcTop" d="M 37 200 A 163 163 0 0 1 363 200"/>
+    <path id="arcBottom" d="M 20 200 A 180 180 0 0 0 380 200"/>
+    <clipPath id="inner"><circle cx="200" cy="200" r="150"/></clipPath>
+  </defs>
+
+  <!-- Badge -->
+  <circle cx="200" cy="200" r="196" fill="#1C2E50"/>
+  <circle cx="200" cy="200" r="186" fill="none" stroke="#E0962B" stroke-width="3"/>
+  <circle cx="200" cy="200" r="150" fill="#F4EBD9"/>
+
+  <!-- Ring text -->
+  <text font-family="Fraunces, Georgia, serif" font-weight="700" font-size="30" letter-spacing="3" fill="#FFFDF8">
+    <textPath href="#arcTop" startOffset="50%" text-anchor="middle">TYLER &amp; BENNY</textPath>
+  </text>
+  <text font-family="Fraunces, Georgia, serif" font-weight="600" font-size="22" letter-spacing="5" fill="#E0962B">
+    <textPath href="#arcBottom" startOffset="50%" text-anchor="middle">· COOKBOOK ·</textPath>
+  </text>
+
+  <g clip-path="url(#inner)">
+    <!-- Counter -->
+    <rect x="40" y="318" width="320" height="60" fill="#E3D9C2"/>
+
+    <!-- ===== Tyler ===== -->
+    <!-- body / apron -->
+    <path d="M 92 350 Q 92 280 158 274 Q 224 280 224 350 Z" fill="#2E4A7C"/>
+    <path d="M 132 284 L 184 284 L 190 350 L 126 350 Z" fill="#FFFDF8"/>
+    <path d="M 140 284 Q 158 300 176 284" fill="none" stroke="#E3D9C2" stroke-width="3"/>
+    <!-- neck -->
+    <rect x="148" y="256" width="20" height="24" rx="6" fill="#E8B48A"/>
+    <!-- head -->
+    <ellipse cx="158" cy="222" rx="42" ry="44" fill="#F2C29B"/>
+    <!-- ears -->
+    <ellipse cx="116" cy="226" rx="8" ry="11" fill="#E8B48A"/>
+    <ellipse cx="200" cy="226" rx="8" ry="11" fill="#E8B48A"/>
+    <!-- hair below hat -->
+    <path d="M 118 200 Q 124 184 140 188 Q 158 178 176 188 Q 192 184 198 200 Q 192 194 178 196 Q 158 190 138 196 Q 124 194 118 200 Z" fill="#5A3B26"/>
+    <path d="M 117 214 Q 114 196 124 190 L 130 214 Z" fill="#5A3B26"/>
+    <path d="M 199 214 Q 202 196 192 190 L 186 214 Z" fill="#5A3B26"/>
+    <path d="M 124 194 Q 140 206 158 196 Q 176 206 192 194 L 192 190 L 124 190 Z" fill="#5A3B26"/>
+    <!-- eyes -->
+    <ellipse cx="143" cy="222" rx="4.5" ry="5.5" fill="#22293A"/>
+    <ellipse cx="173" cy="222" rx="4.5" ry="5.5" fill="#22293A"/>
+    <circle cx="144.5" cy="220" r="1.5" fill="#FFFDF8"/>
+    <circle cx="174.5" cy="220" r="1.5" fill="#FFFDF8"/>
+    <!-- cheeks -->
+    <ellipse cx="133" cy="238" rx="7" ry="4.5" fill="#E58F7A" opacity="0.55"/>
+    <ellipse cx="183" cy="238" rx="7" ry="4.5" fill="#E58F7A" opacity="0.55"/>
+    <!-- smile -->
+    <path d="M 146 242 Q 158 254 170 242" fill="none" stroke="#22293A" stroke-width="3.5" stroke-linecap="round"/>
+    <!-- chef hat -->
+    <rect x="122" y="168" width="72" height="26" rx="5" fill="#FFFDF8" stroke="#E3D9C2" stroke-width="2"/>
+    <path d="M 126 172 Q 104 160 112 132 Q 120 108 144 118 Q 150 88 176 96 Q 200 102 196 124 Q 220 128 214 152 Q 208 170 190 172 Z"
+          fill="#FFFDF8" stroke="#E3D9C2" stroke-width="2"/>
+    <path d="M 150 170 Q 148 150 156 134 M 172 170 Q 174 150 168 132" fill="none" stroke="#E3D9C2" stroke-width="2" stroke-linecap="round"/>
+    <!-- wooden spoon -->
+    <rect x="96" y="250" width="7" height="72" rx="3.5" fill="#B9834F" transform="rotate(-18 99 286)"/>
+    <ellipse cx="88" cy="248" rx="11" ry="15" fill="#C99460" transform="rotate(-18 88 248)"/>
+    <!-- hand -->
+    <circle cx="106" cy="304" r="11" fill="#F2C29B"/>
+
+    <!-- ===== Benny (dog) ===== -->
+    <!-- body -->
+    <path d="M 238 350 Q 236 296 282 290 Q 330 296 328 350 Z" fill="#C9894E"/>
+    <path d="M 266 300 Q 282 318 298 300 L 300 350 L 264 350 Z" fill="#F1DDC2"/>
+    <!-- red bandana -->
+    <path d="M 250 288 Q 282 304 314 288 L 300 300 Q 282 318 264 300 Z" fill="#B23A3A"/>
+    <!-- head -->
+    <ellipse cx="282" cy="250" rx="40" ry="38" fill="#C9894E"/>
+    <!-- floppy ears -->
+    <path d="M 248 228 Q 226 236 230 272 Q 234 290 250 282 Q 256 256 256 236 Z" fill="#8E5A2E"/>
+    <path d="M 316 228 Q 338 236 334 272 Q 330 290 314 282 Q 308 256 308 236 Z" fill="#8E5A2E"/>
+    <!-- muzzle -->
+    <ellipse cx="282" cy="266" rx="22" ry="17" fill="#F1DDC2"/>
+    <!-- nose -->
+    <ellipse cx="282" cy="257" rx="8" ry="6" fill="#22293A"/>
+    <circle cx="279.5" cy="255" r="1.8" fill="#FFFDF8" opacity="0.8"/>
+    <!-- mouth + tongue -->
+    <path d="M 282 263 L 282 270 M 272 270 Q 282 278 292 270" fill="none" stroke="#22293A" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M 277 273 Q 282 286 288 273 Z" fill="#E58F7A"/>
+    <!-- eyes -->
+    <ellipse cx="268" cy="240" rx="4.5" ry="5.5" fill="#22293A"/>
+    <ellipse cx="296" cy="240" rx="4.5" ry="5.5" fill="#22293A"/>
+    <circle cx="269.5" cy="238" r="1.5" fill="#FFFDF8"/>
+    <circle cx="297.5" cy="238" r="1.5" fill="#FFFDF8"/>
+    <!-- little chef hat, tilted -->
+    <g transform="rotate(12 286 206)">
+      <rect x="260" y="200" width="50" height="17" rx="4" fill="#FFFDF8" stroke="#E3D9C2" stroke-width="2"/>
+      <path d="M 263 203 Q 248 196 254 178 Q 260 162 276 170 Q 281 150 298 156 Q 314 162 310 176 Q 324 182 318 196 Q 314 204 306 203 Z"
+            fill="#FFFDF8" stroke="#E3D9C2" stroke-width="2"/>
+      <path d="M 282 201 Q 281 188 286 176" fill="none" stroke="#E3D9C2" stroke-width="2" stroke-linecap="round"/>
+    </g>
+    <!-- paws on counter -->
+    <ellipse cx="258" cy="322" rx="13" ry="8" fill="#C9894E"/>
+    <ellipse cx="306" cy="322" rx="13" ry="8" fill="#C9894E"/>
+
+    <!-- counter edge on top of hands/paws -->
+    <rect x="40" y="326" width="320" height="6" fill="#D2C5A8"/>
+  </g>
+
+  <!-- stars on ring -->
+  <text x="38" y="208" font-size="18" fill="#E0962B" text-anchor="middle">★</text>
+  <text x="362" y="208" font-size="18" fill="#E0962B" text-anchor="middle">★</text>
+</svg>

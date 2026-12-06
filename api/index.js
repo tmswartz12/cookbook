@@ -254,6 +254,28 @@ function currentEmail(req) {
 
 // server/lib/cloudinary.ts
 var import_cloudinary = require("cloudinary");
+
+// shared/share.ts
+var SITE_NAME = "Tyler & Sarah's Cookbook";
+var OG_IMAGE = "f_jpg,q_auto,c_fill,w_1200,h_630,g_auto";
+var BRAND_BADGE_ID = "cookbook/brand/og-badge-v1";
+var OG_IMAGE_BRANDED = `${OG_IMAGE}/l_${BRAND_BADGE_ID.replace(/\//g, ":")}/c_scale,w_250/fl_layer_apply,g_south_east,x_28,y_22`;
+function cloudinaryUrl(cloudName, publicId, transform) {
+  if (!cloudName) return "";
+  return `https://res.cloudinary.com/${cloudName}/image/upload/${transform}/${publicId}`;
+}
+function recipeShareMeta(recipe, opts) {
+  const description = recipe.description?.trim() || `A recipe from ${opts.siteName}.`;
+  const imageUrl = recipe.heroImage ? cloudinaryUrl(opts.cloudName, recipe.heroImage.publicId, OG_IMAGE) : "";
+  return {
+    title: `${recipe.title} \u2014 ${opts.siteName}`,
+    description,
+    imageUrl,
+    url: `${opts.siteOrigin.replace(/\/$/, "")}/recipe/${recipe.slug}`
+  };
+}
+
+// server/lib/cloudinary.ts
 var configured = false;
 function ensureConfigured() {
   if (configured) return;
@@ -306,6 +328,28 @@ async function uploadFromUrl(imageUrl) {
     width: result.width,
     height: result.height
   };
+}
+var badgeReady = null;
+function ensureBrandBadge(origin) {
+  if (badgeReady) return badgeReady;
+  if (!process.env.CLOUDINARY_CLOUD_NAME || !process.env.CLOUDINARY_API_SECRET) {
+    return Promise.resolve(false);
+  }
+  ensureConfigured();
+  const upload = import_cloudinary.v2.uploader.upload(`${origin.replace(/\/$/, "")}/og-badge.png`, {
+    public_id: BRAND_BADGE_ID,
+    resource_type: "image",
+    overwrite: false
+  }).then(() => true);
+  const timeout = new Promise((resolve) => setTimeout(() => resolve(false), 4e3));
+  badgeReady = Promise.race([upload, timeout]).catch((err) => {
+    console.warn("Brand badge upload failed:", err);
+    return false;
+  });
+  badgeReady.then((ok) => {
+    if (!ok) badgeReady = null;
+  });
+  return badgeReady;
 }
 
 // server/lib/serialize.ts
@@ -724,24 +768,6 @@ var import_express5 = require("express");
 var import_node_fs = require("node:fs");
 var import_node_path = require("node:path");
 
-// shared/share.ts
-var SITE_NAME = "Tyler & Sarah's Cookbook";
-var OG_IMAGE = "f_jpg,q_auto,c_fill,w_1200,h_630,g_auto";
-function cloudinaryUrl(cloudName, publicId, transform) {
-  if (!cloudName) return "";
-  return `https://res.cloudinary.com/${cloudName}/image/upload/${transform}/${publicId}`;
-}
-function recipeShareMeta(recipe, opts) {
-  const description = recipe.description?.trim() || `A recipe from ${opts.siteName}.`;
-  const imageUrl = recipe.heroImage ? cloudinaryUrl(opts.cloudName, recipe.heroImage.publicId, OG_IMAGE) : "";
-  return {
-    title: `${recipe.title} \u2014 ${opts.siteName}`,
-    description,
-    imageUrl,
-    url: `${opts.siteOrigin.replace(/\/$/, "")}/recipe/${recipe.slug}`
-  };
-}
-
 // shared/recipeSchema.ts
 var SCHEMA_IMAGE_TRANSFORMS = [
   "f_jpg,q_auto,c_fill,w_1200,h_1200,g_auto",
@@ -811,13 +837,13 @@ function loadShell() {
     <meta property="og:site_name" content="Tyler &amp; Sarah's Cookbook" />
     <meta property="og:title" content="Tyler &amp; Sarah's Cookbook" />
     <meta property="og:description" content="Recipes we cook, with photos. Starring Benny." />
-    <meta property="og:url" content="https://cookbook-prod-phi.vercel.app/" />
-    <meta property="og:image" content="https://cookbook-prod-phi.vercel.app/og.png" />
+    <meta property="og:url" content="https://swartzstacks.com/" />
+    <meta property="og:image" content="https://swartzstacks.com/og.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="Tyler, Sarah and Benny the dog in chef's hats" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:image" content="https://cookbook-prod-phi.vercel.app/og.png" />
+    <meta name="twitter:image" content="https://swartzstacks.com/og.png" />
 
     <!-- Fonts: Fraunces (display), DM Sans (body/UI), Caveat (handwritten accent) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -902,7 +928,17 @@ ogRouter.get("/recipe/:slug", async (req, res, next) => {
           siteName: SITE_NAME,
           cloudName: process.env.CLOUDINARY_CLOUD_NAME
         });
-        if (!share.imageUrl) share.imageUrl = `${origin}/og.png`;
+        if (recipe.heroImage?.publicId && share.imageUrl) {
+          if (await ensureBrandBadge(origin)) {
+            share.imageUrl = cloudinaryUrl(
+              process.env.CLOUDINARY_CLOUD_NAME,
+              recipe.heroImage.publicId,
+              OG_IMAGE_BRANDED
+            );
+          }
+        } else {
+          share.imageUrl = `${origin}/og.png`;
+        }
         const schema = recipeJsonLd(recipe, {
           url: share.url,
           siteName: SITE_NAME,

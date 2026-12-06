@@ -1,5 +1,6 @@
 import { v2 as cloudinary } from "cloudinary";
 import type { CloudImage, CloudinarySignResponse } from "@shared/types";
+import { BRAND_BADGE_ID } from "@shared/share";
 
 let configured = false;
 
@@ -71,4 +72,37 @@ export async function uploadFromUrl(imageUrl: string): Promise<CloudImage> {
     width: result.width,
     height: result.height,
   };
+}
+
+let badgeReady: Promise<boolean> | null = null;
+
+/**
+ * Make sure our logo badge exists in Cloudinary, so recipe share cards can
+ * overlay it (OG_IMAGE_BRANDED). Uploads `${origin}/og-badge.png` once under a
+ * fixed public_id; overwrite:false makes repeat calls a cheap no-op. Resolves
+ * false (and retries on a later call) if Cloudinary isn't configured or the
+ * upload fails or is slow, so callers fall back to the plain photo.
+ */
+export function ensureBrandBadge(origin: string): Promise<boolean> {
+  if (badgeReady) return badgeReady;
+  if (!process.env.CLOUDINARY_CLOUD_NAME || !process.env.CLOUDINARY_API_SECRET) {
+    return Promise.resolve(false);
+  }
+  ensureConfigured();
+  const upload = cloudinary.uploader
+    .upload(`${origin.replace(/\/$/, "")}/og-badge.png`, {
+      public_id: BRAND_BADGE_ID,
+      resource_type: "image",
+      overwrite: false,
+    })
+    .then(() => true);
+  const timeout = new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 4000));
+  badgeReady = Promise.race([upload, timeout]).catch((err) => {
+    console.warn("Brand badge upload failed:", err);
+    return false;
+  });
+  badgeReady.then((ok) => {
+    if (!ok) badgeReady = null;
+  });
+  return badgeReady;
 }

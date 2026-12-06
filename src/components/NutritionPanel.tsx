@@ -53,12 +53,12 @@ export function NutritionPanel({ nutrition }: { nutrition: Nutrition }) {
 
         <dl className="grid grid-cols-3 gap-2">
           {parts.map((p) => (
-            <div key={p.key} className="rounded-xl border-2 border-ink px-2 py-2 text-center">
+            <div key={p.key} className="rounded-xl border-2 border-ink px-1 py-2 text-center sm:px-2">
               <dd className="font-display text-2xl leading-none whitespace-nowrap">
                 {typeof p.grams === "number" ? `${fmt(p.grams)}g` : "–"}
               </dd>
-              <dt className="mt-1 flex items-center justify-center gap-1 text-[0.7rem] font-extrabold uppercase tracking-wide">
-                <span className={`h-2.5 w-2.5 rounded-full border border-ink ${p.color}`} aria-hidden />
+              <dt className="mt-1 flex items-center justify-center gap-1 text-[0.65rem] font-extrabold uppercase sm:text-[0.7rem] sm:tracking-wide">
+                <span className={`h-2.5 w-2.5 shrink-0 rounded-full border border-ink ${p.color}`} aria-hidden />
                 {p.label}
               </dt>
             </div>

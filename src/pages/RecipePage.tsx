@@ -177,35 +177,45 @@ export function RecipePage() {
           </dl>
 
           {recipe.tags.length > 0 && (
-            <div className="mt-5 flex flex-wrap gap-2">
+            <div className="mt-5 flex flex-wrap gap-1.5 sm:gap-2">
               {recipe.tags.map((t) => (
-                <Link key={t} to={`/?tag=${encodeURIComponent(t)}`} className="chip">
+                <Link
+                  key={t}
+                  to={`/?tag=${encodeURIComponent(t)}`}
+                  className="chip min-h-[30px] px-3 text-[0.8rem] sm:min-h-[36px] sm:px-3.5 sm:text-sm"
+                >
                   {t}
                 </Link>
               ))}
             </div>
           )}
 
-          <div className="mt-6 flex flex-wrap gap-3">
+          {/* Phones: cook button full width, the rest in one even row. */}
+          <div className="mt-6 grid grid-cols-3 gap-2.5 sm:flex sm:flex-wrap sm:gap-3">
             <button
               type="button"
               onClick={() => setCooking((c) => !c)}
               aria-pressed={cooking}
-              className={`${cooking ? "btn-mustard" : "btn-primary"} min-h-[52px] px-6 text-lg`}
+              className={`${cooking ? "btn-mustard" : "btn-primary"} col-span-3 min-h-[52px] w-full justify-center px-6 text-lg sm:w-auto`}
             >
               <Icon name="flame" className="h-5 w-5" />
               {cookButtonLabel(cooking, isDesktop, slide)}
             </button>
-            <ShareButton title={share.title} text={share.description} url={share.url} />
+            <ShareButton
+              title={share.title}
+              text={share.description}
+              url={share.url}
+              className={`justify-center px-2 sm:px-5 ${isEditor ? "" : "col-span-3"}`}
+            />
             {isEditor && (
               <>
-                <Link to={`/recipe/${recipe.slug}/edit`} className="btn-secondary">
+                <Link to={`/recipe/${recipe.slug}/edit`} className="btn-secondary justify-center px-2 sm:px-5">
                   <Icon name="pencil" className="h-4 w-4" /> Edit
                 </Link>
                 <button
                   type="button"
                   onClick={handleDelete}
-                  className="btn-danger"
+                  className="btn-danger justify-center px-2 sm:px-5"
                   disabled={del.isPending}
                 >
                   <Icon name="trash" className="h-4 w-4" />

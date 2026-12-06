@@ -126,7 +126,7 @@ ogRouter.get("/recipe/:slug", async (req, res, next) => {
           }
         } else {
           // No photo yet: use the site's own card so the preview isn't bare.
-          share.imageUrl = `${origin}/og.png`;
+          share.imageUrl = `${origin}/og.png?v=3`;
         }
         const schema = recipeJsonLd(recipe, {
           url: share.url,
@@ -140,7 +140,7 @@ ogRouter.get("/recipe/:slug", async (req, res, next) => {
           title: SITE_NAME,
           description: "Recipes we cook, with photos.",
           url: `${origin}/recipe/${req.params.slug}`,
-          imageUrl: `${origin}/og.png`,
+          imageUrl: `${origin}/og.png?v=3`,
         });
       }
     } catch {
@@ -149,7 +149,7 @@ ogRouter.get("/recipe/:slug", async (req, res, next) => {
         title: SITE_NAME,
         description: "Recipes we cook, with photos.",
         url: `${origin}/recipe/${req.params.slug}`,
-        imageUrl: `${origin}/og.png`,
+        imageUrl: `${origin}/og.png?v=3`,
       });
     }
 

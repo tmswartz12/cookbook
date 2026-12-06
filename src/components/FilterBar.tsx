@@ -45,10 +45,12 @@ export function FilterBar({ value, onChange }: Props) {
         </label>
 
         {/* Sort */}
-        <label>
+        {/* Native select arrows sit flush against the right edge (and differ per
+            browser), so draw our own chevron with a consistent inset. */}
+        <label className="relative self-start sm:self-auto">
           <span className="sr-only">Sort recipes</span>
           <select
-            className="field w-auto py-2"
+            className="field w-auto cursor-pointer appearance-none py-2 pr-9"
             value={value.sort}
             onChange={(e) => patch({ sort: e.target.value as RecipeSort })}
           >
@@ -58,6 +60,9 @@ export function FilterBar({ value, onChange }: Props) {
               </option>
             ))}
           </select>
+          <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-xs text-muted" aria-hidden>
+            ▾
+          </span>
         </label>
       </div>
 

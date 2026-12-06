@@ -18,6 +18,7 @@ export function serializeRecipe(doc: any): RecipeType {
     prepMinutes: doc.prepMinutes ?? undefined,
     cookMinutes: doc.cookMinutes ?? undefined,
     servings: doc.servings ?? undefined,
+    nutrition: cleanNutrition(doc.nutrition),
     rating: doc.rating ?? undefined,
     makeAgain: Boolean(doc.makeAgain),
     notes: doc.notes ?? undefined,
@@ -46,6 +47,17 @@ export function serializeSuggestion(doc: any): SuggestionType {
     createdAt: toISO(doc.createdAt),
     updatedAt: toISO(doc.updatedAt),
   };
+}
+
+/** Drop empty nutrition ({} or all-null) so the client sees undefined. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function cleanNutrition(n: any): RecipeType["nutrition"] {
+  if (!n) return undefined;
+  const out: NonNullable<RecipeType["nutrition"]> = {};
+  for (const k of ["calories", "protein", "carbs", "fat"] as const) {
+    if (typeof n[k] === "number") out[k] = n[k];
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
 }
 
 function toISO(value: unknown): string {

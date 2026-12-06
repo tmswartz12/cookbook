@@ -83,6 +83,9 @@ export function RecipeCard({ recipe }: { recipe: Recipe }) {
               {mins} min
             </span>
           )}
+          {typeof recipe.nutrition?.calories === "number" && (
+            <span className="whitespace-nowrap">{Math.round(recipe.nutrition.calories)} cal</span>
+          )}
           {typeof recipe.rating === "number" && recipe.rating > 0 && (
             <StarRating value={recipe.rating} className="hidden sm:inline-flex" />
           )}

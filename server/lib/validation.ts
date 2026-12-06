@@ -32,6 +32,24 @@ const recommendedBy = z
   .strict()
   .optional();
 
+// Per-serving calories + macros (grams). Each optional; rounded to 1 decimal.
+const amount = (max: number) =>
+  z
+    .number()
+    .min(0)
+    .max(max)
+    .transform((n) => Math.round(n * 10) / 10)
+    .optional();
+const nutrition = z
+  .object({
+    calories: amount(20000),
+    protein: amount(2000),
+    carbs: amount(2000),
+    fat: amount(2000),
+  })
+  .strict()
+  .optional();
+
 // Base shape shared by create + update.
 const base = {
   title: z.string().trim().min(1, "Give it a title."),
@@ -46,6 +64,7 @@ const base = {
   prepMinutes: z.number().int().min(0).max(100000).optional(),
   cookMinutes: z.number().int().min(0).max(100000).optional(),
   servings: z.number().int().min(0).max(1000).optional(),
+  nutrition,
   rating: z.number().int().min(1).max(5).optional(),
   makeAgain: z.boolean().default(false),
   notes: z.string().trim().max(4000).optional(),

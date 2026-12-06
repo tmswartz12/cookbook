@@ -18,6 +18,7 @@ import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { DETAIL_HERO, GALLERY_THUMB } from "../api/cloudinary";
 import { Icon, type IconName } from "../components/Icon";
 import { MakeAgainBadge, shortDate } from "../components/RecipeCard";
+import { NutritionPanel, hasNutrition } from "../components/NutritionPanel";
 
 export function RecipePage() {
   const { slug = "" } = useParams();
@@ -220,6 +221,8 @@ export function RecipePage() {
                 : "Cooking mode is on. Tap a step when it's done. (This browser may still dim the screen.)"}
             </p>
           )}
+
+          {hasNutrition(recipe.nutrition) && <NutritionPanel nutrition={recipe.nutrition} />}
 
           {/* Notes — a ticket pinned under the title */}
           {recipe.notes && (

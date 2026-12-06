@@ -13,6 +13,14 @@ export interface RecommendedBy {
   instagram?: string; // handle without the leading @, e.g. "jamieoliver"
 }
 
+/** Nutrition for one serving. Every field is optional; grams for the macros. */
+export interface Nutrition {
+  calories?: number;
+  protein?: number; // g
+  carbs?: number; // g
+  fat?: number; // g
+}
+
 export interface Recipe {
   _id: string;
   title: string;
@@ -28,6 +36,7 @@ export interface Recipe {
   prepMinutes?: number;
   cookMinutes?: number;
   servings?: number;
+  nutrition?: Nutrition; // per serving
   rating?: number; // 1–5, the cooks' own rating
   makeAgain: boolean; // the fun "would we make this again?" flag
   notes?: string; // personal commentary, tweaks, "add more garlic"
@@ -104,6 +113,7 @@ export interface RecipeInput {
   prepMinutes?: number;
   cookMinutes?: number;
   servings?: number;
+  nutrition?: Nutrition;
   rating?: number;
   makeAgain?: boolean;
   notes?: string;

@@ -105,6 +105,15 @@ var recommendedBySchema = new Schema(
   },
   { _id: false }
 );
+var nutritionSchema = new Schema(
+  {
+    calories: { type: Number, min: 0 },
+    protein: { type: Number, min: 0 },
+    carbs: { type: Number, min: 0 },
+    fat: { type: Number, min: 0 }
+  },
+  { _id: false }
+);
 var recipeSchema = new Schema(
   {
     title: { type: String, required: true, trim: true },
@@ -120,6 +129,7 @@ var recipeSchema = new Schema(
     prepMinutes: { type: Number, min: 0 },
     cookMinutes: { type: Number, min: 0 },
     servings: { type: Number, min: 0 },
+    nutrition: { type: nutritionSchema, default: void 0 },
     rating: { type: Number, min: 1, max: 5 },
     makeAgain: { type: Boolean, default: false },
     notes: { type: String },
@@ -155,6 +165,13 @@ var recommendedBy = import_zod.z.object({
   name: import_zod.z.string().trim().min(1, "Add a name."),
   instagram: import_zod.z.string().trim().max(61).transform((s) => s.replace(/^@+/, "").trim()).optional().or(import_zod.z.literal(""))
 }).strict().optional();
+var amount = (max) => import_zod.z.number().min(0).max(max).transform((n) => Math.round(n * 10) / 10).optional();
+var nutrition = import_zod.z.object({
+  calories: amount(2e4),
+  protein: amount(2e3),
+  carbs: amount(2e3),
+  fat: amount(2e3)
+}).strict().optional();
 var base = {
   title: import_zod.z.string().trim().min(1, "Give it a title."),
   description: import_zod.z.string().trim().max(280).optional(),
@@ -168,6 +185,7 @@ var base = {
   prepMinutes: import_zod.z.number().int().min(0).max(1e5).optional(),
   cookMinutes: import_zod.z.number().int().min(0).max(1e5).optional(),
   servings: import_zod.z.number().int().min(0).max(1e3).optional(),
+  nutrition,
   rating: import_zod.z.number().int().min(1).max(5).optional(),
   makeAgain: import_zod.z.boolean().default(false),
   notes: import_zod.z.string().trim().max(4e3).optional(),
@@ -369,6 +387,7 @@ function serializeRecipe(doc) {
     prepMinutes: doc.prepMinutes ?? void 0,
     cookMinutes: doc.cookMinutes ?? void 0,
     servings: doc.servings ?? void 0,
+    nutrition: cleanNutrition(doc.nutrition),
     rating: doc.rating ?? void 0,
     makeAgain: Boolean(doc.makeAgain),
     notes: doc.notes ?? void 0,
@@ -392,6 +411,14 @@ function serializeSuggestion(doc) {
     createdAt: toISO(doc.createdAt),
     updatedAt: toISO(doc.updatedAt)
   };
+}
+function cleanNutrition(n) {
+  if (!n) return void 0;
+  const out = {};
+  for (const k of ["calories", "protein", "carbs", "fat"]) {
+    if (typeof n[k] === "number") out[k] = n[k];
+  }
+  return Object.keys(out).length > 0 ? out : void 0;
 }
 function toISO(value) {
   if (value instanceof Date) return value.toISOString();
@@ -777,6 +804,20 @@ var SCHEMA_IMAGE_TRANSFORMS = [
 function isoMinutes(minutes) {
   return minutes && minutes > 0 ? `PT${Math.round(minutes)}M` : void 0;
 }
+function nutritionLd(n) {
+  if (!n) return void 0;
+  const grams = (v) => typeof v === "number" ? `${v} g` : void 0;
+  const out = {
+    "@type": "NutritionInformation",
+    servingSize: "1 serving",
+    calories: typeof n.calories === "number" ? `${Math.round(n.calories)} calories` : void 0,
+    proteinContent: grams(n.protein),
+    carbohydrateContent: grams(n.carbs),
+    fatContent: grams(n.fat)
+  };
+  const filled = [out.calories, out.proteinContent, out.carbohydrateContent, out.fatContent];
+  return filled.some(Boolean) ? out : void 0;
+}
 function recipeJsonLd(recipe, opts) {
   const image = recipe.heroImage ? SCHEMA_IMAGE_TRANSFORMS.map(
     (t) => cloudinaryUrl(opts.cloudName, recipe.heroImage.publicId, t)
@@ -796,6 +837,7 @@ function recipeJsonLd(recipe, opts) {
     cookTime: isoMinutes(recipe.cookMinutes),
     totalTime: isoMinutes(total),
     recipeYield: recipe.servings ? String(recipe.servings) : void 0,
+    nutrition: nutritionLd(recipe.nutrition),
     recipeCuisine: recipe.cuisine || void 0,
     keywords: recipe.tags.length > 0 ? recipe.tags.join(", ") : void 0,
     recipeIngredient: recipe.ingredients.length > 0 ? recipe.ingredients : void 0,
@@ -856,10 +898,10 @@ function loadShell() {
 
     <!-- Google Identity Services (used by the editor sign-in flow) -->
     <script src="https://accounts.google.com/gsi/client" async defer></script>
-    <script type="module" crossorigin src="/assets/index-PSQcUVPM.js"></script>
+    <script type="module" crossorigin src="/assets/index-rKEzjRNE.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/react-gogi1XNp.js">
     <link rel="modulepreload" crossorigin href="/assets/query-e2KAi7fQ.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-DKR7IGab.css">
+    <link rel="stylesheet" crossorigin href="/assets/index-C48UGF40.css">
   </head>
   <body>
     <div id="root"></div>
@@ -998,6 +1040,10 @@ var recipeFields = {
   prepMinutes: import_zod2.z.number().int().min(0).optional(),
   cookMinutes: import_zod2.z.number().int().min(0).optional(),
   servings: import_zod2.z.number().int().min(0).optional(),
+  calories: import_zod2.z.number().min(0).optional().describe("Calories per serving."),
+  proteinGrams: import_zod2.z.number().min(0).optional().describe("Protein per serving, in grams."),
+  carbsGrams: import_zod2.z.number().min(0).optional().describe("Carbohydrates per serving, in grams."),
+  fatGrams: import_zod2.z.number().min(0).optional().describe("Fat per serving, in grams."),
   rating: import_zod2.z.number().int().min(1).max(5).optional().describe("The cooks' own 1-5 rating."),
   makeAgain: import_zod2.z.boolean().optional().describe(`"We'd make this again" heart.`),
   notes: import_zod2.z.string().max(4e3).optional().describe("Their tweaks and commentary, in their words."),
@@ -1007,9 +1053,23 @@ var recipeFields = {
   cookedFor: import_zod2.z.array(import_zod2.z.string()).optional().describe("Names of the people they cooked for.")
 };
 function toBody(input) {
-  const { recommendedByName, recommendedByInstagram, ...rest } = input;
+  const {
+    recommendedByName,
+    recommendedByInstagram,
+    calories,
+    proteinGrams,
+    carbsGrams,
+    fatGrams,
+    ...rest
+  } = input;
   const body = {};
   for (const [k, v] of Object.entries(rest)) if (v !== void 0) body[k] = v;
+  const nutrition2 = { calories, protein: proteinGrams, carbs: carbsGrams, fat: fatGrams };
+  if (Object.values(nutrition2).some((v) => v !== void 0)) {
+    body.nutrition = Object.fromEntries(
+      Object.entries(nutrition2).filter(([, v]) => v !== void 0)
+    );
+  }
   if (recommendedByName !== void 0) {
     body.recommendedBy = recommendedByName.trim() ? { name: recommendedByName, instagram: recommendedByInstagram ?? "" } : void 0;
   }
@@ -1101,9 +1161,16 @@ function createMcpServer(editorEmail2, origin) {
       inputSchema: { slug: import_zod2.z.string(), ...recipeFieldsPartial() }
     },
     async ({ slug, ...input }) => {
-      const existing = await Recipe.findOne({ slug }).select("_id").lean();
+      const existing = await Recipe.findOne({ slug }).select("_id nutrition").lean();
       if (!existing) return refuse("No recipe with that slug.");
-      const parsed = updateRecipeSchema.safeParse(toBody(input));
+      const body = toBody(input);
+      if (body.nutrition && existing.nutrition) {
+        const kept = Object.fromEntries(
+          Object.entries(existing.nutrition).filter(([, v]) => typeof v === "number")
+        );
+        body.nutrition = { ...kept, ...body.nutrition };
+      }
+      const parsed = updateRecipeSchema.safeParse(body);
       if (!parsed.success) return refuse("Some fields need fixing.", zodFields(parsed.error));
       try {
         const recipe = await updateRecipe(String(existing._id), parsed.data);

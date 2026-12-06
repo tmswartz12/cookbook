@@ -21,6 +21,17 @@ const recommendedBySchema = new Schema(
   { _id: false },
 );
 
+// Per-serving nutrition. Macros in grams.
+const nutritionSchema = new Schema(
+  {
+    calories: { type: Number, min: 0 },
+    protein: { type: Number, min: 0 },
+    carbs: { type: Number, min: 0 },
+    fat: { type: Number, min: 0 },
+  },
+  { _id: false },
+);
+
 const recipeSchema = new Schema(
   {
     title: { type: String, required: true, trim: true },
@@ -36,6 +47,7 @@ const recipeSchema = new Schema(
     prepMinutes: { type: Number, min: 0 },
     cookMinutes: { type: Number, min: 0 },
     servings: { type: Number, min: 0 },
+    nutrition: { type: nutritionSchema, default: undefined },
     rating: { type: Number, min: 1, max: 5 },
     makeAgain: { type: Boolean, default: false },
     notes: { type: String },

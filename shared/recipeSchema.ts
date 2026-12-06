@@ -13,6 +13,22 @@ function isoMinutes(minutes: number | undefined): string | undefined {
   return minutes && minutes > 0 ? `PT${Math.round(minutes)}M` : undefined;
 }
 
+/** Per-serving NutritionInformation, or undefined when nothing is filled in. */
+function nutritionLd(n: Recipe["nutrition"]): Record<string, unknown> | undefined {
+  if (!n) return undefined;
+  const grams = (v?: number) => (typeof v === "number" ? `${v} g` : undefined);
+  const out = {
+    "@type": "NutritionInformation",
+    servingSize: "1 serving",
+    calories: typeof n.calories === "number" ? `${Math.round(n.calories)} calories` : undefined,
+    proteinContent: grams(n.protein),
+    carbohydrateContent: grams(n.carbs),
+    fatContent: grams(n.fat),
+  };
+  const filled = [out.calories, out.proteinContent, out.carbohydrateContent, out.fatContent];
+  return filled.some(Boolean) ? out : undefined;
+}
+
 /**
  * Schema.org Recipe JSON-LD, so search engines can show the recipe as a rich
  * result (photo, time, ingredients). Our own star rating is left out on
@@ -44,6 +60,7 @@ export function recipeJsonLd(
     cookTime: isoMinutes(recipe.cookMinutes),
     totalTime: isoMinutes(total),
     recipeYield: recipe.servings ? String(recipe.servings) : undefined,
+    nutrition: nutritionLd(recipe.nutrition),
     recipeCuisine: recipe.cuisine || undefined,
     keywords: recipe.tags.length > 0 ? recipe.tags.join(", ") : undefined,
     recipeIngredient: recipe.ingredients.length > 0 ? recipe.ingredients : undefined,

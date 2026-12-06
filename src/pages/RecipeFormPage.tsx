@@ -1,4 +1,5 @@
 import { Icon } from "../components/Icon";
+import { macroCalories } from "../components/NutritionPanel";
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import type { CloudImage, RecipeInput } from "@shared/types";
@@ -23,6 +24,10 @@ interface FormState {
   prepMinutes: string;
   cookMinutes: string;
   servings: string;
+  calories: string; // per serving
+  protein: string; // g per serving
+  carbs: string;
+  fat: string;
   rating: number;
   makeAgain: boolean;
   notes: string;
@@ -42,6 +47,10 @@ const EMPTY: FormState = {
   prepMinutes: "",
   cookMinutes: "",
   servings: "",
+  calories: "",
+  protein: "",
+  carbs: "",
+  fat: "",
   rating: 0,
   makeAgain: false,
   notes: "",
@@ -81,6 +90,10 @@ export function RecipeFormPage({ mode }: Props) {
         prepMinutes: existing.prepMinutes?.toString() ?? "",
         cookMinutes: existing.cookMinutes?.toString() ?? "",
         servings: existing.servings?.toString() ?? "",
+        calories: existing.nutrition?.calories?.toString() ?? "",
+        protein: existing.nutrition?.protein?.toString() ?? "",
+        carbs: existing.nutrition?.carbs?.toString() ?? "",
+        fat: existing.nutrition?.fat?.toString() ?? "",
         rating: existing.rating ?? 0,
         makeAgain: existing.makeAgain,
         notes: existing.notes ?? "",
@@ -132,6 +145,16 @@ export function RecipeFormPage({ mode }: Props) {
       ? { name: recName, instagram: recIg || undefined }
       : undefined;
 
+    const nutritionValues = {
+      calories: num(form.calories),
+      protein: num(form.protein),
+      carbs: num(form.carbs),
+      fat: num(form.fat),
+    };
+    const anyNutrition = Object.values(nutritionValues).some((v) => v !== undefined);
+    // Editing with every box cleared sends {} so the old values are removed.
+    const nutrition = anyNutrition ? nutritionValues : mode === "edit" ? {} : undefined;
+
     return {
       title: form.title.trim(),
       description: form.description.trim() || undefined,
@@ -145,6 +168,7 @@ export function RecipeFormPage({ mode }: Props) {
       prepMinutes: num(form.prepMinutes),
       cookMinutes: num(form.cookMinutes),
       servings: num(form.servings),
+      nutrition,
       rating: form.rating || undefined,
       makeAgain: form.makeAgain,
       notes: form.notes.trim() || undefined,
@@ -308,6 +332,26 @@ export function RecipeFormPage({ mode }: Props) {
         </Field>
       </div>
 
+      {/* Nutrition — per serving, all optional */}
+      <fieldset className="rounded-2xl border-2 border-ink bg-paper p-4">
+        <legend className="px-1 font-display text-2xl uppercase leading-none">Nutrition per serving</legend>
+        <p className="mb-3 text-sm text-muted">Optional. Fill in what you know.</p>
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <NumberField label="Calories" value={form.calories} onChange={(v) => set("calories", v)} />
+          <NumberField label="Protein (g)" value={form.protein} onChange={(v) => set("protein", v)} />
+          <NumberField label="Carbs (g)" value={form.carbs} onChange={(v) => set("carbs", v)} />
+          <NumberField label="Fat (g)" value={form.fat} onChange={(v) => set("fat", v)} />
+        </div>
+        {Object.entries(fieldErrors)
+          .filter(([k]) => k.startsWith("nutrition"))
+          .map(([k, msg]) => (
+            <p key={k} className="mt-2 text-sm text-tomato">
+              {k.replace("nutrition.", "")}: {msg}
+            </p>
+          ))}
+        <MacroCheck form={form} />
+      </fieldset>
+
       {/* Rating + make again */}
       <div className="flex flex-wrap items-center gap-8">
         <div>
@@ -438,5 +482,37 @@ function Field({
       </label>
       {error && <p className="mt-1 text-sm text-tomato">{error}</p>}
     </div>
+  );
+}
+
+function NumberField(props: { label: string; value: string; onChange: (v: string) => void }) {
+  return (
+    <label className="block">
+      <span className="label">{props.label}</span>
+      <input
+        type="number"
+        inputMode="decimal"
+        min={0}
+        step="any"
+        className="field"
+        value={props.value}
+        onChange={(e) => props.onChange(e.target.value)}
+      />
+    </label>
+  );
+}
+
+/** "Macros add up to ~X cal" — a quick sanity check against the calories box. */
+function MacroCheck({ form }: { form: FormState }) {
+  const n = (s: string) => (s.trim() === "" ? undefined : Number(s));
+  const fromMacros = macroCalories({ protein: n(form.protein), carbs: n(form.carbs), fat: n(form.fat) });
+  if (fromMacros === undefined) return null;
+  const cal = n(form.calories);
+  const off = cal !== undefined && cal > 0 && Math.abs(fromMacros - cal) / cal > 0.15;
+  return (
+    <p className={`mt-3 text-sm font-semibold ${off ? "text-tomato" : "text-muted"}`}>
+      Protein, carbs and fat add up to about {fromMacros} cal
+      {off ? `, more than 15% away from ${cal}. Worth a double-check.` : "."}
+    </p>
   );
 }

@@ -35,7 +35,8 @@ interface FormState {
 const EMPTY: FormState = {
   title: "",
   description: "",
-  dateCooked: new Date().toISOString().slice(0, 10),
+  // Today on the cook's own clock (toISOString would be UTC: tomorrow after ~7pm ET).
+  dateCooked: new Date().toLocaleDateString("en-CA"),
   cuisine: "",
   prepMinutes: "",
   cookMinutes: "",

@@ -249,9 +249,15 @@ function buildMeta(
   const out: string[] = [];
   const d = new Date(dateCooked);
   if (!Number.isNaN(d.getTime())) {
-    out.push(
-      `Cooked ${d.toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" })}`,
-    );
+    // dateCooked is a calendar day stored as UTC midnight ("2026-11-03" →
+    // 2026-11-03T00:00Z). Read it back in UTC, or US viewers see the day before.
+    const day = d.toLocaleDateString(undefined, {
+      month: "long",
+      day: "numeric",
+      year: "numeric",
+      timeZone: "UTC",
+    });
+    out.push(`Cooked ${day}`);
   }
   const time = (prep ?? 0) + (cook ?? 0);
   if (time > 0) out.push(`${time} min`);

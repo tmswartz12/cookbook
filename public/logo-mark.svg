@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="34 34 332 332" role="img" aria-labelledby="t">
+  <title id="t">Tyler, Sarah &amp; Benny</title>
+  <defs>
+    <style>
+            .ln { stroke: #1C2E50; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+      .fine { stroke: #1C2E50; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+    </style>
+    <clipPath id="inner"><circle cx="200" cy="200" r="152"/></clipPath>
+
+    <!-- chef hat: centred on x=0, band bottom at y=0 -->
+    <g id="hat">
+      <path class="ln" fill="#FFFDF8" d="M -27 -16 C -50 -17 -52 -46 -31 -50 C -32 -73 -7 -78 2 -63 C 13 -80 41 -71 34 -48 C 54 -44 51 -17 27 -16 Z"/>
+      <path class="fine" d="M -10 -18 Q -13 -32 -6 -43 M 11 -18 Q 13 -32 8 -45"/>
+      <rect class="ln" fill="#FFFDF8" x="-30" y="-17" width="60" height="17" rx="4"/>
+    </g>
+  </defs>
+
+  <!-- Badge -->
+  <circle cx="200" cy="200" r="166" fill="#1C2E50"/>
+  <circle cx="200" cy="200" r="152" fill="#F4EBD9"/>
+  <circle cx="200" cy="200" r="159" fill="none" stroke="#E0962B" stroke-width="3"/>
+
+  <g clip-path="url(#inner)">
+    <!-- soft backdrop -->
+    <circle cx="200" cy="226" r="104" fill="#EADBBD"/>
+
+    <!-- ===== Sarah (right) — hair behind ===== -->
+    <path class="ln" fill="#5B3424" d="M 231 206 Q 226 174 262 172 Q 298 174 293 206 Q 296 244 304 272 Q 288 282 274 270 L 250 270 Q 236 282 220 272 Q 228 244 231 206 Z"/>
+
+    <!-- ===== Tyler (left) ===== -->
+    <path class="ln" fill="#2E4A7C" d="M 82 330 Q 84 264 138 256 Q 192 264 194 330 Z"/>
+    <path class="ln" fill="#FFFDF8" d="M 116 263 L 160 263 L 168 330 L 108 330 Z"/>
+    <path class="fine" d="M 118 263 L 127 250 M 158 263 L 149 250"/>
+    <path class="ln" fill="#F3D2B3" d="M 128 232 L 128 258 Q 138 262 148 258 L 148 232 Z"/>
+    <circle class="ln" fill="#F3D2B3" cx="106" cy="214" r="7"/>
+    <circle class="ln" fill="#F3D2B3" cx="170" cy="214" r="7"/>
+    <circle class="ln" fill="#F3D2B3" cx="138" cy="210" r="32"/>
+    <path fill="#5B3424" d="M 107.5 203 Q 108 183 138 182 Q 168 183 168.5 203 Q 160 193 147 197 Q 134 191 121 198 Q 112 197 107.5 203 Z"/>
+    <path class="fine" d="M 107.5 203 Q 108 183 138 182 Q 168 183 168.5 203"/>
+    <circle cx="118" cy="224" r="5.5" fill="#E58F7A" opacity="0.4"/>
+    <circle cx="158" cy="224" r="5.5" fill="#E58F7A" opacity="0.4"/>
+    <path class="ln" fill="none" d="M 121 213 Q 127 207 133 213 M 143 213 Q 149 207 155 213"/>
+    <path class="fine" d="M 138 216 Q 134.5 222 139 223.5"/>
+    <path class="ln" fill="none" d="M 128 229 Q 138 237 148 229"/>
+    <use href="#hat" transform="translate(138 190)"/>
+
+    <!-- ===== Sarah (right) ===== -->
+    <path class="ln" fill="#B23A3A" d="M 206 330 Q 208 264 262 256 Q 316 264 318 330 Z"/>
+    <path class="ln" fill="#FFFDF8" d="M 240 263 L 284 263 L 292 330 L 232 330 Z"/>
+    <path class="fine" d="M 242 263 L 251 250 M 282 263 L 273 250"/>
+    <path class="ln" fill="#F3D2B3" d="M 252 232 L 252 258 Q 262 262 272 258 L 272 232 Z"/>
+    <circle class="ln" fill="#F3D2B3" cx="262" cy="210" r="31"/>
+    <path class="ln" fill="#5B3424" d="M 231.5 206 Q 233 181 262 180 Q 292 181 292.5 206 Q 278 191 257 197 Q 242 201 231.5 206 Z"/>
+    <circle cx="243" cy="224" r="5.5" fill="#E58F7A" opacity="0.4"/>
+    <circle cx="281" cy="224" r="5.5" fill="#E58F7A" opacity="0.4"/>
+    <path class="ln" fill="none" d="M 246 213 Q 252 207 258 213 M 266 213 Q 272 207 278 213"/>
+    <path class="fine" d="M 262 216 Q 258.5 222 263 223.5"/>
+    <path class="ln" fill="none" d="M 252 229 Q 262 237 272 229"/>
+    <use href="#hat" transform="translate(262 190)"/>
+
+    <!-- ===== Benny, red golden (front) ===== -->
+    <path class="ln" fill="#C46E38" d="M 164 330 Q 164 288 200 283 Q 236 288 236 330 Z"/>
+    <path class="ln" fill="#E0962B" d="M 176 287 Q 200 300 224 287 L 212 302 Q 200 314 188 302 Z"/>
+    <path class="ln" fill="#C46E38" d="M 174 259 C 174 236 186 227 200 227 C 214 227 226 236 226 259 C 226 280 214 293 200 293 C 186 293 174 280 174 259 Z"/>
+    <path class="ln" fill="#9E4E24" d="M 184 235 C 170 232 160 250 161 270 C 162 284 172 287 176 279 C 178 268 177 252 182 243 Z"/>
+    <path class="ln" fill="#9E4E24" d="M 216 235 C 230 232 240 250 239 270 C 238 284 228 287 224 279 C 222 268 223 252 218 243 Z"/>
+    <ellipse class="ln" fill="#E2A574" cx="200" cy="274" rx="14.5" ry="11.5"/>
+    <path fill="#1C2E50" d="M 193.5 267 Q 200 262.5 206.5 267 Q 204.5 274 200 274 Q 195.5 274 193.5 267 Z"/>
+    <path fill="#E58F7A" class="fine" d="M 196.5 280.5 Q 200 290 203.5 280.5 Z"/>
+    <path class="fine" d="M 200 274 L 200 279 M 192 278.5 Q 196 282.5 200 279 Q 204 282.5 208 278.5"/>
+    <circle cx="190" cy="256" r="3.4" fill="#1C2E50"/>
+    <circle cx="210" cy="256" r="3.4" fill="#1C2E50"/>
+    <circle cx="191.2" cy="254.8" r="1.1" fill="#FFFDF8"/>
+    <circle cx="211.2" cy="254.8" r="1.1" fill="#FFFDF8"/>
+    <path class="fine" d="M 184 248 Q 189 245 194 247 M 206 247 Q 211 245 216 248"/>
+    <use href="#hat" transform="translate(203 235) rotate(9) scale(0.56)"/>
+
+    <!-- counter -->
+    <rect x="30" y="312" width="340" height="60" fill="#E3D9C2"/>
+    <path class="ln" d="M 30 312 L 370 312"/>
+    <!-- paws -->
+    <ellipse class="ln" fill="#C46E38" cx="181" cy="312" rx="10" ry="6.5"/>
+    <ellipse class="ln" fill="#C46E38" cx="219" cy="312" rx="10" ry="6.5"/>
+    <path class="fine" d="M 178 315 L 178 311.5 M 184 315 L 184 311.5 M 216 315 L 216 311.5 M 222 315 L 222 311.5"/>
+  </g>
+</svg>
